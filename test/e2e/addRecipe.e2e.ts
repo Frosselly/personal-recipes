@@ -1,6 +1,6 @@
 import test, { expect } from '@playwright/test';
 
-const recipeFormPage = '/recipe';
+const recipeFormPage = '/manage';
 
 test.describe('Does recipe form exist', () => {
 	test('should have title', async ({ page }) => {

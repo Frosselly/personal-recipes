@@ -6,6 +6,11 @@ const ImageFile = v.pipe(
 	v.maxSize(1024 * 1024 * 10, 'Image must be less than 10MB')
 );
 
+const ExistingImageUrl = v.pipe(
+	v.string(),
+	v.startsWith('/uploads/', 'Invalid existing image path')
+);
+
 export const IngredientSchema = v.object({
 	sectionName: v.optional(
 		v.pipe(v.string(), v.minLength(1, 'Name is required'))
@@ -14,12 +19,22 @@ export const IngredientSchema = v.object({
 	amount: v.pipe(v.number(), v.minValue(0)),
 	unit: v.optional(v.string())
 });
-export const StepSchema = v.object({
+export const BaseStepSchema = v.object({
 	sectionName: v.optional(
 		v.pipe(v.string(), v.minLength(1, 'Name is required'))
 	),
 	description: v.pipe(v.string(), v.nonEmpty()),
 	stepImages: v.optional(v.pipe(v.array(ImageFile)))
+});
+
+export const CreateStepSchema = v.object({
+	...BaseStepSchema.entries,
+	stepImages: v.optional(v.array(ImageFile), [])
+});
+
+export const UpdateStepSchema = v.object({
+	...BaseStepSchema.entries,
+	stepImages: v.optional(v.array(v.union([ImageFile, ExistingImageUrl])), [])
 });
 
 export const CreateRecipeSchema = v.object({
@@ -53,7 +68,7 @@ export const CreateRecipeSchema = v.object({
 	prepTime: v.pipe(
 		v.number(),
 		v.minValue(0, 'Prep time is required'),
-		v.maxValue(10080, 'Cook time must be 10080 (1 week) or less')
+		v.maxValue(10080, 'Prep time must be 10080 (1 week) or less')
 	),
 	ingredients: v.pipe(
 		v.array(IngredientSchema),
@@ -62,7 +77,7 @@ export const CreateRecipeSchema = v.object({
 	servings: v.pipe(v.number(), v.minValue(1, 'Servings is required')),
 	notes: v.optional(v.pipe(v.string(), v.trim())),
 	steps: v.pipe(
-		v.array(StepSchema),
+		v.array(CreateStepSchema),
 		v.minLength(1, 'At least one step is required')
 	),
 	userId: v.pipe(v.string(), v.trim(), v.minLength(1, 'User ID is required')),
@@ -71,9 +86,17 @@ export const CreateRecipeSchema = v.object({
 
 type CreateRecipe = v.InferOutput<typeof CreateRecipeSchema>;
 
-export const UpdateRecipeSchema = v.partial(CreateRecipeSchema);
+export const UpdateRecipeSchema = v.partial(
+	v.object({
+		...v.omit(CreateRecipeSchema, ['steps', 'userId']).entries,
+		steps: v.pipe(
+			v.array(UpdateStepSchema),
+			v.minLength(1, 'At leas one step is required')
+		)
+	})
+);
 
-export type StepInput = v.InferOutput<typeof StepSchema>;
+export type StepInput = v.InferOutput<typeof CreateStepSchema>;
 
 const recipeSortingKeys = [
 	'title',

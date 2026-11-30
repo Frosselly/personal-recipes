@@ -5,8 +5,9 @@ import path from 'node:path';
 
 const MAX_SIZE = 5 * 1024 * 1024; // 5MB
 const ALLOWED_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const RELATIVE_IMAGE_STORAGE_PATH = '/uploads/recipes';
 
-export async function saveImage(file: File, ownerId: string): Promise<string> {
+export async function saveImage(file: File, folderId: string): Promise<string> {
 	if (!ALLOWED_TYPES.has(file.type)) {
 		throw new Error(`Unsupported image type: ${file.type}`);
 	}
@@ -25,7 +26,10 @@ export async function saveImage(file: File, ownerId: string): Promise<string> {
 		.toBuffer();
 
 	const filename = `${crypto.randomUUID()}.webp`;
-	const relPath = `/uploads/recipes/${ownerId}/${filename}`;
+	const relPath = path.join(
+		RELATIVE_IMAGE_STORAGE_PATH,
+		`/${folderId}/${filename}`
+	);
 	const absPath = path.join('static', relPath);
 
 	await fs.mkdir(path.dirname(absPath), { recursive: true });
@@ -38,6 +42,45 @@ export async function deleteImageFile(relPath: string) {
 	if (!relPath) return;
 	const absPath = path.join('static', relPath);
 	await fs.unlink(absPath).catch((err) => {
-		if (err.code !== 'ENOENT') throw err; // already gone is fine, anything else isn't
+		if (err.code !== 'ENOENT') throw err;
 	});
+}
+
+export async function saveImageBatch(
+	files: File[],
+	folderId: string
+): Promise<string[]> {
+	return Promise.all(files.map((file) => saveImage(file, folderId)));
+}
+
+export async function deleteImageBatch(urls: string[]): Promise<void> {
+	const results = await Promise.allSettled(
+		urls.filter(Boolean).map((url) => deleteImageFile(url))
+	);
+
+	results.forEach((res, idx) => {
+		if (res.status === 'rejected') {
+			console.error(`Failed to delete orphaned file: ${urls[idx]}`, res.reason);
+		}
+	});
+}
+
+export async function deleteImageFolder(folderId: string): Promise<void> {
+	if (
+		!folderId ||
+		folderId.includes('..') ||
+		folderId.includes('/') ||
+		folderId.includes('\\')
+	) {
+		throw new Error(`Invalid folderId: ${folderId}`);
+	}
+
+	const baseDir = path.resolve('static', RELATIVE_IMAGE_STORAGE_PATH);
+	const targetDir = path.resolve(baseDir, folderId);
+
+	if (!targetDir.startsWith(baseDir + path.sep)) {
+		throw new Error('Path traversal attempt blocked');
+	}
+
+	await fs.rm(targetDir, { recursive: true, force: true });
 }

@@ -9,6 +9,9 @@
 	import { enhance } from '$app/forms';
 
 	let { data }: PageProps = $props();
+
+	let activeLightboxUrl: string | null = $state(null);
+
 	let recipe: Recipe = $derived(data.recipe);
 
 	// Local, editable serving count used to scale ingredient amounts.
@@ -33,6 +36,14 @@
 	}
 </script>
 
+<svelte:window
+	onkeydown={(e) => {
+		if (e.key === 'Escape' && activeLightboxUrl) {
+			activeLightboxUrl = null;
+		}
+	}}
+/>
+
 <main class="mx-auto flex w-full max-w-5xl flex-col gap-10 bg-cream px-4 py-10">
 	<div class="flex items-center justify-between">
 		<a
@@ -56,7 +67,7 @@
 		</a>
 		<div class="flex items-center gap-2">
 			<a
-				href={`/recipe/manage?editId=${recipe.id}`}
+				href={`/manage?editId=${recipe.id}`}
 				class="rounded-full border border-mint-200 bg-mint-200/40 px-4 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-mint-200"
 			>
 				Edit
@@ -65,9 +76,8 @@
 				<button
 					type="submit"
 					class="rounded-full border border-blush-500/50 bg-blush-100 px-4 py-1.5 text-xs font-semibold text-blush-500 transition-colors hover:bg-blush-300 hover:text-ink"
-				>Delete recipe
-				</button
-				>
+					>Delete recipe
+				</button>
 			</form>
 		</div>
 	</div>
@@ -259,17 +269,45 @@
 				{/if}
 				<ol class="flex flex-col gap-3">
 					{#each group.items as step, idx (idx + '-step')}
+						{@const currentStepNum = stepNumber(groupIdx, idx)}
 						<li
 							class="flex gap-4 rounded-2xl bg-white/70 p-4 shadow-sm ring-1 ring-ink/5"
 						>
 							<span
 								class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-butter-300 font-display text-sm font-semibold text-ink"
 							>
-								{stepNumber(groupIdx, idx)}
+								{currentStepNum}
 							</span>
-							<p class="text-sm leading-relaxed text-ink-soft">
-								{@html step.description}
-							</p>
+
+							<!-- Content column: text + optional photo grid -->
+							<div class="flex min-w-0 flex-1 flex-col gap-3">
+								<div class="prose-sm text-sm leading-relaxed text-ink-soft">
+									{@html step.description}
+								</div>
+
+								{#if step.images && step.images.length > 0}
+									<div
+										class="grid gap-2.5 {step.images.length === 1
+											? 'max-w-md grid-cols-1'
+											: 'grid-cols-2 sm:grid-cols-3'}"
+									>
+										{#each step.images as imgUrl, imgIdx}
+											<button
+												type="button"
+												onclick={() => (activeLightboxUrl = imgUrl)}
+												class="group relative aspect-[4/3] overflow-hidden rounded-xl bg-ink/5 ring-1 ring-ink/10 focus:ring-2 focus:ring-blush-500 focus:outline-none"
+											>
+												<img
+													src={imgUrl}
+													alt="Step {currentStepNum} photo {imgIdx + 1}"
+													loading="lazy"
+													class="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+												/>
+											</button>
+										{/each}
+									</div>
+								{/if}
+							</div>
 						</li>
 					{/each}
 				</ol>
@@ -277,3 +315,30 @@
 		{/each}
 	</section>
 </main>
+
+{#if activeLightboxUrl}
+	<div
+		role="dialog"
+		aria-modal="true"
+		aria-label="Step photo preview"
+		tabindex="-1"
+		onclick={() => (activeLightboxUrl = null)}
+		class="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-4 backdrop-blur-sm"
+	>
+		<button
+			type="button"
+			aria-label="Close preview"
+			onclick={() => (activeLightboxUrl = null)}
+			class="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-lg text-white transition-colors hover:bg-white/30"
+		>
+			✕
+		</button>
+
+		<img
+			src={activeLightboxUrl}
+			alt="Enlarged step photo"
+			onclick={(e) => e.stopPropagation()}
+			class="max-h-[85vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl"
+		/>
+	</div>
+{/if}
