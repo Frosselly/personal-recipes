@@ -26,3 +26,33 @@ export async function createRecipe(
 		})
 		.get();
 }
+
+export async function findRecipeMediaPaths(db: DbClient, recipeId: string) {
+	const recipe = await db.query.recipes.findFirst({
+		where: { id: recipeId },
+		columns: {
+			id: true,
+			imageUrl: true
+		},
+		with: {
+			steps: {
+				columns: { id: true },
+				with: {
+					step_images: {
+						columns: { imageUrl: true }
+					}
+				}
+			}
+		}
+	});
+
+	if (!recipe) return null;
+
+	return {
+		id: recipe.id,
+		coverImageUrl: recipe.imageUrl,
+		stepImageUrls: recipe.steps.flatMap((s) =>
+			s.step_images.map((img) => img.imageUrl)
+		)
+	};
+}

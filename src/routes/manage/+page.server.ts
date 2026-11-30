@@ -45,26 +45,32 @@ function parseRecipeFormData(formData: FormData, userid: string) {
 		originalIndex: number;
 		sectionName?: string;
 		description: string;
+		stepImages: (File | string)[];
 	}[] = [];
 
 	for (let i = 0; ; i++) {
 		const descRaw = formData.get(`steps[${i}].description`);
 		if (descRaw === null) break;
+
+		const rawMedia = formData.getAll(`steps[${i}].stepImages`);
+		const stepImages = rawMedia.filter((item): item is File | string => {
+			if (item instanceof File) return item.size > 0;
+			if (typeof item === 'string') return item.trim() !== '';
+			return false;
+		});
 		rawSteps.push({
 			originalIndex: i,
 			sectionName: normalizeSection(formData.get(`steps[${i}].sectionName`)),
-			//Sanitize description generated with Quill
-			description: DOMPurify.sanitize(String(descRaw).trim())
+			description: DOMPurify.sanitize(String(descRaw).trim()),
+			stepImages
 		});
 	}
 	const keptSteps = rawSteps.filter((s) => {
 		if (!s.description) return false;
-
-		// Strip out all HTML tags (like <p>, <br>, </p>) using a fast regex
 		const plainText = s.description.replace(/<[^>]*>/g, '').trim();
 
 		// Only keep the step if it contains actual words or characters
-		return plainText !== '';
+		return plainText !== '' || s.stepImages.length > 0;
 	});
 
 	return {
@@ -141,7 +147,7 @@ export const actions: Actions = {
 			userid
 		);
 		const result = v.safeParse(CreateRecipeSchema, rawData);
-
+		console.log('out:', result.output);
 		if (!result.success) {
 			const flattened = v.flatten(result.issues);
 			console.log(flattened);
@@ -194,23 +200,32 @@ export const actions: Actions = {
 				ingredientIndexMap,
 				stepIndexMap
 			);
+			const serializableData = {
+				...rawData,
+				steps: rawData.steps.map((s) => ({
+					...s,
+					stepImages: s.stepImages.filter(
+						(img): img is string => typeof img == 'string'
+					)
+				}))
+			};
 			return fail(400, {
 				errors: remappedErrors,
 				rootErrors: flattened.root ?? [],
-				data: rawData
+				data: serializableData
 			});
 		}
 
 		try {
 			console.log('update rec:', recipeId, result.output);
 			const imageFile = formData.get('image');
-			// const removeImage = formData.get('removeImage') === 'true';
+			const removeImage = formData.get('removeImage') === 'true';
 
 			await updateRecipe(
 				recipeId,
 				result.output,
 				imageFile instanceof File && imageFile.size > 0 ? imageFile : undefined,
-				true
+				removeImage
 			);
 
 			return { success: true, recipeId };

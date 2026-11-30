@@ -12,13 +12,23 @@ import {
 	stepImages,
 	steps
 } from '$lib/server/db/schema';
-import { createRecipe, findRecipe } from '../repositories/recipe.repository';
+import {
+	createRecipe,
+	findRecipe,
+	findRecipeMediaPaths
+} from '../repositories/recipe.repository';
 
 import { findOrCreateIngredients } from '../repositories/ingredient.repository';
 import { findOrCreateCategories } from '../repositories/category.repository';
-import { deleteImageFile, saveImage } from './image.service';
+import {
+	deleteImageBatch,
+	deleteImageFolder,
+	saveImage,
+	saveImageBatch
+} from './image.service';
 import { assignStepNumbers } from '../repositories/steps.repository';
 import type { RecipeSortingKey } from '$lib/schemas/recipe';
+import { NotFoundError } from '../error';
 
 // GET /recipe?searchParams
 export async function getRecipes(params?: RecipePagingRequest) {
@@ -75,7 +85,12 @@ export async function getRecipe(recipeId: string) {
 				with: { ingredient: true },
 				orderBy: { sectionName: 'asc' }
 			},
-			steps: { orderBy: { sectionName: 'asc', stepNr: 'asc' } },
+			steps: {
+				with: {
+					step_images: true
+				},
+				orderBy: { sectionName: 'asc', stepNr: 'asc' }
+			},
 			author: true,
 			categories: true
 		}
@@ -107,11 +122,11 @@ export async function getRecipe(recipeId: string) {
 		steps: groupBySection(
 			recipe.steps.map((s) => ({
 				sectionName: s.sectionName,
-				description: s.description
+				description: s.description,
+				images: s.step_images.map((img) => img.imageUrl)
 			}))
 		),
-		categories: recipe.categories.map((c) => c.name),
-		authorName: recipe.author.name
+		categories: recipe.categories.map((c) => c.name)
 	};
 }
 
@@ -119,152 +134,228 @@ export async function getRecipe(recipeId: string) {
 
 export async function insertRecipeWithIngredients(
 	data: CreateRecipeModel,
-	imageFile?: File
+	coverImageFile?: File
 ) {
 	const recipeId = crypto.randomUUID();
-	const imageUrl = imageFile ? await saveImage(imageFile, recipeId) : '';
+	const savedFileUrls: string[] = [];
 
-	await db.transaction(async (tx) => {
-		await createRecipe(tx, { ...data, id: recipeId, imageUrl });
+	try {
+		const imageUrl = coverImageFile
+			? await saveImage(coverImageFile, recipeId)
+			: '';
+		if (imageUrl) savedFileUrls.push(imageUrl);
 
-		const ingredientRows = (
-			await findOrCreateIngredients(tx, data.ingredients)
-		).map((ingredient) => ({ ...ingredient, recipeId }));
-		await tx.insert(recipeIngredients).values(ingredientRows);
+		const preparedSteps = await Promise.all(
+			assignStepNumbers(data.steps).map(async (s) => {
+				const stepId = crypto.randomUUID();
+				const stepImageUrls = s.stepImages?.length
+					? await saveImageBatch(s.stepImages, recipeId)
+					: [];
+				savedFileUrls.push(...stepImageUrls);
 
-		// TODO: add step image handling
-		// insert stepImages using tx.insert(stepImages)
-		// const stepImageUrl saveImage(stepImageFile, recipeId)
-		// format: {stepId, imageUrl: stepImageUrl}
-		const stepRows = assignStepNumbers(data.steps).map((s) => ({
-			id: crypto.randomUUID(),
-			recipeId,
-			sectionName: s.sectionName,
-			stepNr: s.stepNr,
-			description: s.description,
-			stepImages: s.stepImages
-		}));
-		const stepImageRows = await Promise.all(
-			stepRows.map(async (s) => {
-				if (!s.stepImages) return [];
-
-				const imagePromises = s.stepImages?.map(async (img) => {
-					const stepImageUrl = await saveImage(img, recipeId);
-					return {
-						stepId: s.id,
-						imageUrl: stepImageUrl
-					};
-				});
-
-				return Promise.all(imagePromises);
+				return {
+					row: {
+						id: stepId,
+						recipeId,
+						sectionName: s.sectionName,
+						stepNr: s.stepNr,
+						description: s.description
+					},
+					imageUrls: stepImageUrls
+				};
 			})
 		);
-		const flatStepImageRows = stepImageRows.flat();
-		await tx.insert(stepImages).values(flatStepImageRows);
-		await tx.insert(steps).values(stepRows);
+		const stepRows = preparedSteps.map((p) => p.row);
+		const stepImageRows = preparedSteps.flatMap((p) =>
+			p.imageUrls.map((url) => ({
+				stepId: p.row.id,
+				imageUrl: url
+			}))
+		);
 
-		if (data.categories && data.categories.length > 0) {
-			const categoriesRows = (
-				await findOrCreateCategories(tx, data.categories)
-			).map((c) => ({ ...c, recipeId }));
-			await tx.insert(recipeCategories).values(categoriesRows);
+		await db.transaction(async (tx) => {
+			await createRecipe(tx, { ...data, id: recipeId, imageUrl });
+
+			if (data.ingredients.length > 0) {
+				const ingredientRows = (
+					await findOrCreateIngredients(tx, data.ingredients)
+				).map((ingredient) => ({ ...ingredient, recipeId }));
+				await tx.insert(recipeIngredients).values(ingredientRows);
+			}
+
+			if (stepRows.length > 0) {
+				await tx.insert(steps).values(stepRows);
+			}
+
+			if (stepImageRows.length > 0) {
+				await tx.insert(stepImages).values(stepImageRows);
+			}
+
+			if (data.categories && data.categories.length > 0) {
+				const categoriesRows = (
+					await findOrCreateCategories(tx, data.categories)
+				).map((c) => ({ ...c, recipeId }));
+				await tx.insert(recipeCategories).values(categoriesRows);
+			}
+		});
+		return { recipeId };
+	} catch (error) {
+		if (savedFileUrls.length > 0) {
+			await deleteImageBatch(savedFileUrls);
 		}
-	});
-
-	return { recipeId };
+		throw new NotFoundError('Recipe');
+	}
 }
+
 // PATCH /recipe/[id] {body}
 export async function updateRecipe(
 	recipeId: string,
 	data: UpdateRecipeModel,
-	imageFile?: File,
-	removeImage?: boolean
+	coverImageFile?: File,
+	removeCoverImage?: boolean
 ) {
-	// need the current imageUrl so we know what to clean up, and so we
-	// don't lose it when no new file was uploaded
-	const current = await findRecipe(db, recipeId);
-	if (!current) throw new Error('Recipe not found');
+	const current = await findRecipeMediaPaths(db, recipeId);
+	if (!current) throw new NotFoundError('Recipe');
 
-	let imageUrl: string | undefined = undefined; // undefined = "don't touch this column"
+	const newlySavedFiles: string[] = [];
+	const filesToDeleteAfterCommit: string[] = [];
 
-	if (imageFile) {
-		imageUrl = await saveImage(imageFile, recipeId);
-	} else if (removeImage) {
-		imageUrl = '';
-	}
-
-	await db.transaction(async (rawTx) => {
-		const tx = rawTx as unknown as typeof db;
-
-		await tx
-			.update(recipes)
-			.set({
-				...data,
-				...(imageUrl !== undefined ? { imageUrl } : {})
-			})
-			.where(eq(recipes.id, recipeId));
-
-		await tx
-			.delete(recipeIngredients)
-			.where(eq(recipeIngredients.recipeId, recipeId));
-		if (data.ingredients && data.ingredients.length > 0) {
-			const ingredientRows = (
-				await findOrCreateIngredients(tx, data.ingredients)
-			).map((ingredient) => ({ ...ingredient, recipeId }));
-			await tx.insert(recipeIngredients).values(ingredientRows);
+	try {
+		let imageUrl: string | undefined = undefined;
+		if (coverImageFile) {
+			imageUrl = await saveImage(coverImageFile, recipeId);
+			newlySavedFiles.push(imageUrl);
+			if (current.coverImageUrl)
+				filesToDeleteAfterCommit.push(current.coverImageUrl);
+		} else if (removeCoverImage) {
+			imageUrl = '';
+			if (current.coverImageUrl)
+				filesToDeleteAfterCommit.push(current.coverImageUrl);
 		}
 
-		await tx.delete(steps).where(eq(steps.recipeId, recipeId));
-		if (data.steps && data.steps.length > 0) {
-			const stepRows = assignStepNumbers(data.steps).map((s) => ({
-				id: crypto.randomUUID(),
-				recipeId,
-				sectionName: s.sectionName,
-				stepNr: s.stepNr,
-				description: s.description
-			}));
-			await tx.insert(steps).values(stepRows);
-		}
-		//TODO: update step images and delete old ones?
+		let preparedSteps: {
+			row: {
+				id: string;
+				recipeId: string;
+				sectionName: string | undefined;
+				stepNr: number;
+				description: string;
+			};
+			imageUrls: string[];
+		}[] = [];
 
-		await tx
-			.delete(recipeCategories)
-			.where(eq(recipeCategories.recipeId, recipeId));
-		if (data.categories && data.categories.length > 0) {
-			const categoriesRows = (
-				await findOrCreateCategories(tx, data.categories)
-			).map((c) => ({ ...c, recipeId }));
-			await tx.insert(recipeCategories).values(categoriesRows);
-		}
-	});
+		if (data.steps) {
+			const retainedStepImageUrls = new Set<string>();
 
-	// only delete the old file once the DB commit succeeded, and only if it changed
-	if (
-		imageUrl !== undefined &&
-		current.imageUrl &&
-		current.imageUrl !== imageUrl
-	) {
-		await deleteImageFile(current.imageUrl).catch((err) =>
-			console.error('Failed to clean up old recipe image', err)
-		);
+			preparedSteps = await Promise.all(
+				assignStepNumbers(data.steps).map(async (s) => {
+					const stepId = crypto.randomUUID();
+					const finalImageUrls: string[] = [];
+
+					for (const item of s.stepImages ?? []) {
+						if (typeof item === 'string') {
+							finalImageUrls.push(item);
+							retainedStepImageUrls.add(item);
+						} else if (item instanceof File) {
+							const newUrl = await saveImage(item, recipeId);
+							newlySavedFiles.push(newUrl);
+							finalImageUrls.push(newUrl);
+						}
+					}
+
+					return {
+						row: {
+							id: stepId,
+							recipeId,
+							sectionName: s.sectionName,
+							stepNr: s.stepNr,
+							description: s.description
+						},
+						imageUrls: finalImageUrls
+					};
+				})
+			);
+
+			for (const oldUrl of current.stepImageUrls) {
+				if (!retainedStepImageUrls.has(oldUrl)) {
+					filesToDeleteAfterCommit.push(oldUrl);
+				}
+			}
+		}
+
+		await db.transaction(async (rawTx) => {
+			const tx = rawTx as unknown as typeof db;
+
+			const { ingredients, steps: _steps, categories, ...recipeFields } = data;
+
+			await tx
+				.update(recipes)
+				.set({
+					...recipeFields,
+					...(imageUrl !== undefined ? { imageUrl } : {})
+				})
+				.where(eq(recipes.id, recipeId));
+
+			if (ingredients) {
+				await tx
+					.delete(recipeIngredients)
+					.where(eq(recipeIngredients.recipeId, recipeId));
+				if (ingredients.length > 0) {
+					const ingredientRows = (
+						await findOrCreateIngredients(tx, ingredients)
+					).map((ingredient) => ({ ...ingredient, recipeId }));
+					await tx.insert(recipeIngredients).values(ingredientRows);
+				}
+			}
+
+			if (data.steps) {
+				await tx.delete(steps).where(eq(steps.recipeId, recipeId));
+
+				if (preparedSteps.length > 0) {
+					await tx.insert(steps).values(preparedSteps.map((p) => p.row));
+
+					const stepImageRows = preparedSteps.flatMap((p) =>
+						p.imageUrls.map((url) => ({ stepId: p.row.id, imageUrl: url }))
+					);
+
+					if (stepImageRows.length > 0) {
+						await tx.insert(stepImages).values(stepImageRows);
+					}
+				}
+			}
+
+			if (categories) {
+				await tx
+					.delete(recipeCategories)
+					.where(eq(recipeCategories.recipeId, recipeId));
+				if (categories.length > 0) {
+					const categoriesRows = (
+						await findOrCreateCategories(tx, categories)
+					).map((c) => ({ ...c, recipeId }));
+					await tx.insert(recipeCategories).values(categoriesRows);
+				}
+			}
+		});
+
+		if (filesToDeleteAfterCommit.length > 0) {
+			await deleteImageBatch(filesToDeleteAfterCommit);
+		}
+	} catch (error) {
+		if (newlySavedFiles.length > 0) {
+			await deleteImageBatch(newlySavedFiles);
+		}
+		throw error;
 	}
 }
 
 // DEL /recipe/[id]
 export async function deleteRecipe(recipeId: string) {
 	const recipe = await findRecipe(db, recipeId);
-	if (!recipe) return; // already gone, nothing to do
+	if (!recipe) return;
 
-	await db.transaction(async (rawTx) => {
-		const tx = rawTx as unknown as typeof db;
-		await tx.delete(recipes).where(eq(recipes.id, recipeId));
-	});
+	await db.delete(recipes).where(eq(recipes.id, recipeId));
 
-	//TODO: delete step images
-
-	if (recipe.imageUrl) {
-		await deleteImageFile(recipe.imageUrl).catch((err) =>
-			console.error('Failed to clean up recipe image', err)
-		);
-	}
+	await deleteImageFolder(recipeId).catch((err) =>
+		console.error(`Failed to clean up image folder for recipe ${recipeId}`, err)
+	);
 }
