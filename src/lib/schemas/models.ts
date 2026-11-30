@@ -8,8 +8,8 @@ import {
 import {
 	CreateRecipeSchema,
 	RecipePagingSchema,
-	StepSchema,
-	UpdateRecipeSchema
+	UpdateRecipeSchema,
+	CreateStepSchema
 } from './recipe';
 
 export interface Ingredient {
@@ -22,7 +22,7 @@ export type RecipePagingRequest = v.InferOutput<typeof RecipePagingSchema>;
 
 export type CreateRecipeModel = v.InferOutput<typeof CreateRecipeSchema>;
 export type UpdateRecipeModel = v.InferOutput<typeof UpdateRecipeSchema>;
-export type StepModel = v.InferOutput<typeof StepSchema>;
+export type StepModel = v.InferOutput<typeof CreateStepSchema>;
 
 export interface PagingResponse {
 	page: number;
@@ -34,8 +34,25 @@ export interface PagingResponse {
 export type Recipe = typeof recipeDBSchema.$inferSelect & {
 	ingredients: Ingredient[];
 	steps: string[];
-	categories: {name:string}[];
+	categories: { name: string }[];
 	author: { username: string };
+};
+
+export type StepImageItem =
+	| { type: 'existing'; url: string }
+	| { type: 'new'; file: File; previewUrl: string };
+
+export type FormStep = {
+	sectionName?: string;
+	description: string;
+	images: StepImageItem[];
+};
+
+export type RecipeFormState = Omit<
+	CreateRecipeModel,
+	'userId' | 'steps' | 'image'
+> & {
+	steps: FormStep[];
 };
 
 // export interface CreateRecipeModel {

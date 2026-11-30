@@ -11,7 +11,7 @@
 	let showMenu = $state(false);
 
 	const linksSidebar = {
-		projects: [{ name: 'All recipes', href: resolve('/recipe') }]
+		projects: [{ name: 'All recipes', href: resolve('/') }]
 	};
 </script>
 
@@ -38,11 +38,11 @@
 
 {#snippet newRecipeBtn()}
 	<a
-			href={resolve('/manage')}
-			class=" flex items-center justify-center gap-2 rounded-full bg-ink px-5 py-2.5 font-sans text-sm font-semibold text-cream shadow-sm transition-transform hover:-translate-y-0.5"
-		>
-			<span class="text-nowrap">New recipe</span>
-		</a>
+		href={resolve('/manage')}
+		class=" flex items-center justify-center gap-2 rounded-full bg-ink px-5 py-2.5 font-sans text-sm font-semibold text-cream shadow-sm transition-transform hover:-translate-y-0.5"
+	>
+		<span class="text-nowrap">New recipe</span>
+	</a>
 {/snippet}
 
 <svelte:head>

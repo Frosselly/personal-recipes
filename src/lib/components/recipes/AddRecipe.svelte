@@ -3,11 +3,17 @@
 	import type { ActionResult } from '@sveltejs/kit';
 	import TimeStepper from './TimeStepper.svelte';
 	import NumberStepper from './NumberStepper.svelte';
-	import type { PageProps } from '../../../routes/recipe/manage/$types';
 	import { goto } from '$app/navigation';
 	import Editor from '$lib/components/recipes/Editor.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import type { CreateRecipeModel, Recipe } from '$lib/schemas/models';
+	import type {
+		CreateRecipeModel,
+		FormStep,
+		Recipe,
+		RecipeFormState,
+		StepImageItem
+	} from '$lib/schemas/models';
+	import type { PageProps } from '../../../routes/manage/$types';
 
 	type PropsType = Partial<PageProps> & {
 		recipeToEdit?: Recipe;
@@ -27,20 +33,22 @@
 	}: PropsType = $props();
 	let submitting = $state(false);
 
-	const recipeDefault: Omit<CreateRecipeModel, 'userId'> = {
-		title: '',
-		description: '',
-		categories: [''],
-		ingredients: [{ name: '', amount: 1, unit: '' }],
-		steps: [{ description: '' }], // was ['']
-		prepTime: 0,
-		cookTime: 0,
-		servings: 4,
-		notes: ''
-	};
+	function createDefaultRecipe(): RecipeFormState {
+		return {
+			title: '',
+			description: '',
+			categories: [''],
+			ingredients: [{ name: '', amount: 1, unit: '' }],
+			steps: [{ description: '', images: [] }],
+			prepTime: 0,
+			cookTime: 0,
+			servings: 4,
+			notes: ''
+		};
+	}
 
 	let loadedRecipeId = $state(recipeToEdit?.id);
-	let recipe = $state(toFormRecipe(recipeToEdit));
+	let recipe = $state<RecipeFormState>(toFormRecipe(recipeToEdit));
 	let selectedCategories = $state(new SvelteSet(recipeToEdit?.categories));
 	let categoryInput = $state('');
 
@@ -53,17 +61,89 @@
 		}
 	});
 	console.log('structuredClone', recipe);
-
 	let newImagePreview: string | null = $state(null);
+	let removeCoverImage = $state(false);
+	let isDraggingCover = $state(false);
+	let coverInputEl: HTMLInputElement | undefined = $state();
+
 	const imagePreview = $derived(
 		newImagePreview ?? recipeToEdit?.imageUrl ?? null
 	);
+
+	function setCoverFile(file: File | undefined) {
+		if (!file || !file.type.startsWith('image/')) return;
+
+		if (newImagePreview) URL.revokeObjectURL(newImagePreview);
+		newImagePreview = URL.createObjectURL(file);
+		removeCoverImage = false;
+
+		if (coverInputEl) {
+			const dt = new DataTransfer();
+			dt.items.add(file);
+			coverInputEl.files = dt.files;
+		}
+	}
+
+	let dragOverStepIdx: number | null = $state(null);
 
 	function handleImageChange(
 		event: Event & { currentTarget: HTMLInputElement }
 	) {
 		const file = event.currentTarget.files?.[0];
 		if (file) newImagePreview = URL.createObjectURL(file);
+	}
+
+	function addImagesToStep(stepIdx: number, files: FileList | File[]) {
+		const imageFiles = Array.from(files).filter((f) =>
+			f.type.startsWith('image/')
+		);
+		if (imageFiles.length === 0) return;
+
+		const newItems: StepImageItem[] = imageFiles.map((file) => ({
+			type: 'new',
+			file,
+			previewUrl: URL.createObjectURL(file)
+		}));
+
+		recipe.steps[stepIdx].images = [
+			...(recipe.steps[stepIdx].images ?? []),
+			...newItems
+		];
+	}
+
+	function removeStepImage(stepIdx: number, imgIdx: number) {
+		const target = recipe.steps[stepIdx].images?.[imgIdx];
+		if (target?.type === 'new') {
+			URL.revokeObjectURL(target.previewUrl);
+		}
+		recipe.steps[stepIdx].images?.splice(imgIdx, 1);
+	}
+
+	function handleCoverDrop(event: DragEvent) {
+		event.preventDefault();
+		isDraggingCover = false;
+		setCoverFile(event.dataTransfer?.files?.[0]);
+	}
+
+	function handleStepDrop(e: DragEvent, stepIdx: number) {
+		e.preventDefault();
+		dragOverStepIdx = null;
+		if (e.dataTransfer?.files?.length) {
+			addImagesToStep(stepIdx, e.dataTransfer.files);
+		}
+	}
+
+	function clearCoverImage(event: MouseEvent) {
+		event.preventDefault();
+		if (newImagePreview) {
+			URL.revokeObjectURL(newImagePreview);
+			newImagePreview = null;
+		}
+		if (coverInputEl) {
+			coverInputEl.value = '';
+		}
+
+		removeCoverImage = Boolean(recipeToEdit?.imageUrl);
 	}
 
 	async function handleFileSelect(
@@ -127,22 +207,26 @@
 				{
 					sectionName: 'Prep',
 					description:
-						'Season the chicken thighs with salt and pepper on both sides.'
+						'Season the chicken thighs with salt and pepper on both sides.',
+					stepImages: []
 				},
 				{
 					sectionName: 'Cook',
 					description:
-						'Sear in a hot skillet, 5 minutes per side, then set aside.'
+						'Sear in a hot skillet, 5 minutes per side, then set aside.',
+					stepImages: []
 				},
 				{
 					sectionName: 'Cook',
 					description:
-						'Add garlic to the pan and cook until fragrant, about 30 seconds.'
+						'Add garlic to the pan and cook until fragrant, about 30 seconds.',
+					stepImages: []
 				},
 				{
 					sectionName: 'Cook',
 					description:
-						'Deglaze with lemon juice and stock, return chicken, and simmer 8 minutes.'
+						'Deglaze with lemon juice and stock, return chicken, and simmer 8 minutes.',
+					stepImages: []
 				}
 			],
 			prepTime: 10,
@@ -151,7 +235,7 @@
 		} satisfies Omit<CreateRecipeModel, 'userId'>);
 	}
 
-	function fieldError(path) {
+	function fieldError(path: string) {
 		return form?.errors?.[path]?.[0];
 	}
 
@@ -171,10 +255,11 @@
 		);
 	}
 
-	function toFormRecipe(
-		source: Recipe | undefined
-	): Omit<CreateRecipeModel, 'userId'> {
-		if (!source) return structuredClone(recipeDefault);
+	function toFormRecipe(source: Recipe | undefined): RecipeFormState {
+		if (!source) return createDefaultRecipe();
+
+		const flatSteps = flattenGroups(source.steps as any) ?? [];
+
 		return {
 			title: source.title ?? '',
 			description: source.description ?? '',
@@ -186,7 +271,17 @@
 			ingredients: flattenGroups(source.ingredients as any) ?? [
 				{ name: '', amount: 1, unit: '' }
 			],
-			steps: flattenGroups(source.steps as any) ?? [{ description: '' }]
+			steps:
+				flatSteps.length > 0
+					? flatSteps.map((s: any) => ({
+							sectionName: s.sectionName,
+							description: s.description ?? '',
+							images: (s.images ?? []).map((img: any) => ({
+								type: 'existing' as const,
+								url: typeof img === 'string' ? img : img.imageUrl
+							}))
+						}))
+					: [{ description: '', images: [] }]
 		};
 	}
 </script>
@@ -276,13 +371,25 @@
 		action={recipeToEdit ? '?/patch' : '?/post'}
 		enctype="multipart/form-data"
 		class="flex w-full flex-col gap-6"
-		use:enhance={() => {
+		use:enhance={({ formData }) => {
 			submitting = true;
+
+			recipe.steps.forEach((step, idx) => {
+				for (const img of step.images ?? []) {
+					formData.append(
+						`steps[${idx}].stepImages`,
+						img.type === 'existing' ? img.url : img.file
+					);
+				}
+			});
+			if (removeCoverImage) {
+				formData.set('removeImage', 'true');
+			}
 			return async ({ result, update }) => {
 				if (result.type === 'success') {
 					const recipeId = recipeToEdit?.id ?? result.data?.recipeId;
-					await goto(recipeId ? `/recipe/${recipeId}` : '/recipe');
-					return; // navigating away — no need to touch local state further
+					await goto(recipeId ? `/${recipeId}` : '/');
+					return;
 				}
 				await update({ invalidateAll: false });
 				submitting = false;
@@ -382,27 +489,55 @@
 
 				<div class="flex flex-col gap-1.5 text-sm font-medium text-ink">
 					Photo
-					<label
-						for="image"
-						class="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-ink/15 px-3 py-2 text-xs font-medium text-ink-soft transition-colors hover:border-blush-500/40 hover:bg-blush-100/40"
-					>
-						{#if imagePreview}
-							<img
-								src={imagePreview}
-								alt="Preview"
-								class="h-10 w-10 rounded-lg object-cover"
+					<div class="relative flex items-center gap-2">
+						<label
+							for="image"
+							ondragover={(e) => {
+								e.preventDefault();
+								isDraggingCover = true;
+							}}
+							ondragleave={() => (isDraggingCover = false)}
+							ondrop={handleCoverDrop}
+							class="flex flex-1 cursor-pointer items-center gap-3 rounded-xl border border-dashed px-3 py-2 text-xs font-medium transition-colors {isDraggingCover
+								? 'border-mint-500 bg-mint-200/30 text-ink'
+								: 'border-ink/15 text-ink-soft hover:border-blush-500/40 hover:bg-blush-100/40'}"
+						>
+							{#if imagePreview}
+								<img
+									src={imagePreview}
+									alt="Preview"
+									class="h-10 w-10 rounded-lg object-cover"
+								/>
+							{/if}
+							<span>
+								{isDraggingCover
+									? 'Drop photo here'
+									: imagePreview
+										? 'Replace photo or drag & drop'
+										: 'Upload a photo or drag & drop (optional)'}
+							</span>
+							<input
+								bind:this={coverInputEl}
+								id="image"
+								name="image"
+								type="file"
+								accept="image/*"
+								class="sr-only"
+								onchange={handleImageChange}
 							/>
+						</label>
+
+						{#if imagePreview}
+							<button
+								type="button"
+								aria-label="Remove cover photo"
+								onclick={clearCoverImage}
+								class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-soft transition-colors hover:bg-blush-100 hover:text-blush-500"
+							>
+								✕
+							</button>
 						{/if}
-						{imagePreview ? 'Replace photo' : 'Upload a photo (optional)'}
-						<input
-							id="image"
-							name="image"
-							type="file"
-							accept="image/*"
-							class="sr-only"
-							onchange={handleImageChange}
-						/>
-					</label>
+					</div>
 				</div>
 			</div>
 		</section>
@@ -421,13 +556,13 @@
 					legend="Prep time"
 					name="prepTime"
 					value={recipe.prepTime}
-					onchange={(v) => (recipe.prepTime = v)}
+					onchange={(v: any) => (recipe.prepTime = v)}
 				/>
 				<TimeStepper
 					legend="Cook time"
 					name="cookTime"
 					value={recipe.cookTime}
-					onchange={(v) => (recipe.cookTime = v)}
+					onchange={(v: any) => (recipe.cookTime = v)}
 				/>
 				<div class="flex flex-col items-start gap-2">
 					<span class="mb-1 text-sm font-medium text-ink">Servings</span>
@@ -439,7 +574,7 @@
 						min={1}
 						max={50}
 						suffix="ppl"
-						onchange={(v) => (recipe.servings = v)}
+						onchange={(v: any) => (recipe.servings = v)}
 					/>
 					{#if fieldError('servings')}
 						<span class="text-xs font-medium text-red-600"
@@ -605,19 +740,18 @@
 			<h2 class="font-display text-lg font-semibold text-ink">Steps</h2>
 
 			<div class="flex flex-col gap-3">
-				{#each recipe.steps as _, idx (idx + '-stepIdx')}
+				{#each recipe.steps as step, idx (idx + '-stepIdx')}
 					{@const showSectionHeader =
-						idx === 0 ||
-						recipe.steps[idx - 1].sectionName !== recipe.steps[idx].sectionName}
+						idx === 0 || recipe.steps[idx - 1].sectionName !== step.sectionName}
+
 					{#if showSectionHeader}
 						<div class="mt-3 flex items-center gap-2 first:mt-0">
 							<input
 								type="text"
 								placeholder="Section name (e.g. Make the sauce)"
-								value={recipe.steps[idx].sectionName ?? ''}
+								value={step.sectionName ?? ''}
 								oninput={(e) => {
-									const val = e.currentTarget.value;
-									recipe.steps[idx].sectionName = val || undefined;
+									step.sectionName = e.currentTarget.value || undefined;
 								}}
 								name="steps[{idx}].sectionName"
 								class="w-full border-b border-dashed border-ink/20 bg-transparent px-1 py-1 text-xs font-semibold tracking-wide text-ink-soft uppercase placeholder:font-normal placeholder:normal-case focus:border-blush-500/50 focus:outline-none"
@@ -627,11 +761,27 @@
 						<input
 							type="hidden"
 							name="steps[{idx}].sectionName"
-							value={recipe.steps[idx].sectionName ?? ''}
+							value={step.sectionName ?? ''}
 						/>
 					{/if}
 
-					<div class="flex flex-col gap-1">
+					<!-- Step Card + Drag-and-Drop Target -->
+					<div
+						role="region"
+						aria-label="Step {idx + 1}"
+						ondragover={(e) => {
+							e.preventDefault();
+							dragOverStepIdx = idx;
+						}}
+						ondragleave={() => {
+							if (dragOverStepIdx === idx) dragOverStepIdx = null;
+						}}
+						ondrop={(e) => handleStepDrop(e, idx)}
+						class="flex flex-col gap-2 rounded-2xl p-2 transition-colors {dragOverStepIdx ===
+						idx
+							? 'ring-dashed ring-mint-500 bg-mint-200/30 ring-2'
+							: ''}"
+					>
 						<div class="flex items-start gap-3">
 							<span
 								class="mt-1.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-butter-300 font-display text-sm font-semibold text-ink"
@@ -642,7 +792,7 @@
 							<Editor
 								id="step-{idx}"
 								name="steps[{idx}].description"
-								bind:value={recipe.steps[idx].description}
+								bind:value={step.description}
 								isInvalid={Boolean(fieldError(`steps.${idx}.description`))}
 							/>
 							<button
@@ -654,10 +804,52 @@
 								✕
 							</button>
 						</div>
-						{#if fieldError(`steps.${idx}.description`)}
-							<span class="ml-10 text-xs font-medium text-red-600"
-								>{fieldError(`steps.${idx}.description`)}</span
+
+						<!-- Step Image Previews + Add Photo Button -->
+						<div class="ml-10 flex flex-wrap items-center gap-2">
+							{#each step.images ?? [] as img, imgIdx}
+								<div
+									class="group relative h-16 w-16 overflow-hidden rounded-xl ring-1 ring-ink/10"
+								>
+									<img
+										src={img.type === 'existing' ? img.url : img.previewUrl}
+										alt="Step {idx + 1} preview {imgIdx + 1}"
+										class="h-full w-full object-cover"
+									/>
+									<button
+										type="button"
+										aria-label="Remove image"
+										onclick={() => removeStepImage(idx, imgIdx)}
+										class="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-ink/70 text-[10px] text-white opacity-0 transition-opacity group-hover:opacity-100"
+									>
+										✕
+									</button>
+								</div>
+							{/each}
+
+							<label
+								class="flex cursor-pointer items-center gap-1.5 rounded-xl border border-dashed border-ink/20 px-3 py-1.5 text-xs font-medium text-ink-soft transition-colors hover:border-blush-500/40 hover:bg-blush-100/40 hover:text-ink"
 							>
+								<span>+ Add photo</span>
+								<input
+									type="file"
+									accept="image/*"
+									multiple
+									class="sr-only"
+									onchange={(e) => {
+										if (e.currentTarget.files) {
+											addImagesToStep(idx, e.currentTarget.files);
+											e.currentTarget.value = '';
+										}
+									}}
+								/>
+							</label>
+						</div>
+
+						{#if fieldError(`steps.${idx}.description`)}
+							<span class="ml-10 text-xs font-medium text-red-600">
+								{fieldError(`steps.${idx}.description`)}
+							</span>
 						{/if}
 					</div>
 				{/each}
@@ -673,7 +865,8 @@
 					onclick={() =>
 						recipe.steps.push({
 							description: '',
-							sectionName: recipe.steps.at(-1)?.sectionName
+							sectionName: recipe.steps.at(-1)?.sectionName,
+							images: []
 						})}
 					class="self-start rounded-full border border-dashed border-ink/20 px-4 py-2 text-sm font-medium text-ink-soft transition-colors hover:border-mint-200 hover:bg-mint-200/30 hover:text-ink"
 				>
@@ -682,13 +875,18 @@
 				<button
 					type="button"
 					onclick={() =>
-						recipe.steps.push({ description: '', sectionName: 'New section' })}
+						recipe.steps.push({
+							description: '',
+							sectionName: 'New section',
+							images: []
+						})}
 					class="self-start rounded-full border border-dashed border-ink/20 px-4 py-2 text-sm font-medium text-ink-soft transition-colors hover:border-mint-200 hover:bg-mint-200/30 hover:text-ink"
 				>
 					+ Add section
 				</button>
 			</div>
 		</section>
+
 		<section
 			class="flex flex-col gap-4 rounded-3xl bg-white/70 p-6 shadow-sm ring-1 ring-ink/5"
 		>
@@ -726,7 +924,7 @@
 		>
 			<div class="flex w-full max-w-3xl items-center justify-end gap-3">
 				<a
-					href={recipeToEdit ? `/recipe/${recipeToEdit.id}` : '/'}
+					href={recipeToEdit ? `/${recipeToEdit.id}` : '/'}
 					aria-disabled={submitting}
 					class="rounded-full px-4 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-blush-100 {submitting
 						? 'pointer-events-none opacity-50'
@@ -768,16 +966,3 @@
 		</div>
 	</form>
 </div>
-
-<style>
-	.no-spinner::-webkit-inner-spin-button,
-	.no-spinner::-webkit-outer-spin-button {
-		-webkit-appearance: none;
-		margin: 0;
-	}
-
-	.no-spinner {
-		-moz-appearance: textfield;
-		appearance: textfield;
-	}
-</style>
