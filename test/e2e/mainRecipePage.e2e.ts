@@ -1,6 +1,6 @@
 import test, { expect } from '@playwright/test';
 
-const mainRecipePage = '/recipe';
+const mainRecipePage = '/';
 
 test.describe('Does header with links exist', () => {
 	test('should have link to all recipes', async ({ page }) => {

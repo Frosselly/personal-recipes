@@ -44,6 +44,6 @@ export const actions: Actions = {
 			return fail(500, { message: 'Failed to delete recipe' });
 		}
 
-		throw redirect(303, '/recipe');
+		throw redirect(303, '/');
 	}
 };
