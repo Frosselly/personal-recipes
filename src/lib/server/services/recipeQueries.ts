@@ -83,13 +83,13 @@ export async function getRecipe(recipeId: string) {
 		with: {
 			ingredients: {
 				with: { ingredient: true },
-				orderBy: { sectionName: 'asc' }
+				orderBy: { sortOrder: 'asc' }
 			},
 			steps: {
 				with: {
 					step_images: true
 				},
-				orderBy: { sectionName: 'asc', stepNr: 'asc' }
+				orderBy: { sortOrder: 'asc' }
 			},
 			author: true,
 			categories: true
@@ -146,7 +146,7 @@ export async function insertRecipeWithIngredients(
 		if (imageUrl) savedFileUrls.push(imageUrl);
 
 		const preparedSteps = await Promise.all(
-			assignStepNumbers(data.steps).map(async (s) => {
+			assignStepNumbers(data.steps).map(async (s, idx) => {
 				const stepId = crypto.randomUUID();
 				const stepImageUrls = s.stepImages?.length
 					? await saveImageBatch(s.stepImages, recipeId)
@@ -159,6 +159,7 @@ export async function insertRecipeWithIngredients(
 						recipeId,
 						sectionName: s.sectionName,
 						stepNr: s.stepNr,
+						sortOrder: idx,
 						description: s.description
 					},
 					imageUrls: stepImageUrls
@@ -179,7 +180,11 @@ export async function insertRecipeWithIngredients(
 			if (data.ingredients.length > 0) {
 				const ingredientRows = (
 					await findOrCreateIngredients(tx, data.ingredients)
-				).map((ingredient) => ({ ...ingredient, recipeId }));
+				).map((ingredient, idx) => ({
+					...ingredient,
+					recipeId,
+					sortOrder: idx
+				}));
 				await tx.insert(recipeIngredients).values(ingredientRows);
 			}
 

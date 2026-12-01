@@ -44,6 +44,7 @@ export const recipeIngredients = table('recipe_ingredients', {
 		.text('ingredient_id')
 		.references((): AnySQLiteColumn => ingredients.id),
 	sectionName: t.text('section_name'),
+	sortOrder: t.integer('sort_order').notNull().default(0),
 	amount: t.integer().notNull(),
 	unit: t.text()
 });
@@ -76,6 +77,7 @@ export const steps = table('steps', {
 		.$defaultFn(() => crypto.randomUUID()),
 	sectionName: t.text('section_name'),
 	stepNr: t.int(),
+	sortOrder: t.integer('sort_order').notNull().default(0),
 	description: t.text(),
 	recipeId: t
 		.text('recipe_id')
