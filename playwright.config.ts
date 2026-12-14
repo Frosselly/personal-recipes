@@ -24,6 +24,10 @@ export default defineConfig({
 			use: { ...devices['Desktop Chrome'], storageState: '.auth/owner.json' },
 			dependencies: ['setup']
 		},
-		{ name: 'mobile', use: { ...devices['Pixel 7'] }, dependencies: ['setup'] } // N-04
+		{
+			name: 'mobile',
+			use: { ...devices['Pixel 7'], storageState: '.auth/owner.json' },
+			dependencies: ['setup']
+		} // N-04
 	]
 });
