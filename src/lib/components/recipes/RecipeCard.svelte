@@ -34,7 +34,7 @@
 		{#if recipe.categories}
 			{#each recipe.categories as category}
 				<span
-					class={`absolute top-3 left-3 -rotate-2 rounded-full px-3 py-1 font-script text-base font-semibold shadow-sm  text-ink ${categoryStyles[category.name] ?? 'bg-pink-300'}`}
+					class={`absolute top-3 left-3 -rotate-2 rounded-full px-3 py-1 font-script text-base font-semibold text-ink  shadow-sm ${categoryStyles[category.name] ?? 'bg-pink-300'}`}
 				>
 					{category.name}
 				</span>
