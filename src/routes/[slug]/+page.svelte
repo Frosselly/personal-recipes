@@ -6,6 +6,7 @@
 	} from '$lib/components/recipes/utils/recipe-style';
 	import NumberStepper from '$lib/components/recipes/NumberStepper.svelte';
 	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
 
 	let { data }: PageProps = $props();
 
@@ -44,7 +45,7 @@
 <main class="mx-auto flex w-full max-w-5xl flex-col gap-10 bg-cream px-4 py-10">
 	<div class="flex items-center justify-between">
 		<a
-			href="/"
+			href={resolve('/', {})}
 			class="flex items-center gap-2 text-sm font-medium text-ink-soft transition-colors hover:text-ink"
 		>
 			<svg
@@ -257,7 +258,7 @@
 	<section class="flex flex-col gap-6">
 		<h2 class="font-display text-2xl font-semibold text-ink">Instructions</h2>
 
-		{#each recipe.steps as group, groupIdx (group.sectionName ?? groupIdx)}
+		{#each recipe.steps as group, groupIdx (group.sectionName ?? 'stepsGroup-' + groupIdx)}
 			<div class="flex flex-col gap-3">
 				{#if group.sectionName}
 					<h3 class="font-display text-lg font-semibold text-ink">
@@ -279,6 +280,8 @@
 							<!-- Content column: text + optional photo grid -->
 							<div class="flex min-w-0 flex-1 flex-col gap-3">
 								<div class="prose-sm text-sm leading-relaxed text-ink-soft">
+									<!-- Sanitized internally -->
+									<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 									{@html step.description}
 								</div>
 
@@ -288,7 +291,7 @@
 											? 'max-w-md grid-cols-1'
 											: 'grid-cols-2 sm:grid-cols-3'}"
 									>
-										{#each step.images as imgUrl, imgIdx}
+										{#each step.images as imgUrl, imgIdx (imgIdx)}
 											<button
 												type="button"
 												onclick={() => (activeLightboxUrl = imgUrl)}

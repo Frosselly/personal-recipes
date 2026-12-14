@@ -1,4 +1,3 @@
-import type { StepInput } from '$lib/schemas/recipe';
 import type { DbClient } from '$lib/server/db';
 import { steps } from '$lib/server/db/schema';
 import { eq } from 'drizzle-orm';

@@ -1,7 +1,6 @@
 <script lang="ts">
 	import {
 		categoryStyles,
-		categoryLabel,
 		formatMinutes,
 		initials
 	} from '$lib/components/recipes/utils/recipe-style';
@@ -32,7 +31,7 @@
 		{/if}
 
 		{#if recipe.categories}
-			{#each recipe.categories as category}
+			{#each recipe.categories as category (category.name)}
 				<span
 					class={`absolute top-3 left-3 -rotate-2 rounded-full px-3 py-1 font-script text-base font-semibold text-ink  shadow-sm ${categoryStyles[category.name] ?? 'bg-pink-300'}`}
 				>

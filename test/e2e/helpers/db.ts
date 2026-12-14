@@ -1,4 +1,3 @@
-import { createClient } from '@libsql/client';
 import { drizzle } from 'drizzle-orm/libsql';
 import * as schema from '../../../src/lib/server/db/schema';
 import { relations } from '../../../src/lib/server/db/relations.ts';

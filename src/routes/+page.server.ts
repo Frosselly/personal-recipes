@@ -4,10 +4,15 @@ import { RecipePagingSchema } from '$lib/schemas/recipe';
 import { getRecipes } from '$lib/server/services/recipeQueries';
 import { getCategories } from '$lib/server/services/categoryQueries';
 
+interface PageData {
+	recipes?: Awaited<ReturnType<typeof getRecipes>>;
+	categories?: Awaited<ReturnType<typeof getCategories>>;
+}
+
 export const load: PageServerLoad = async ({ url }) => {
 	const searchParams = url.searchParams;
 
-	const data: Record<string, any> = {};
+	const data: PageData = {};
 
 	const q = searchParams.get('q');
 

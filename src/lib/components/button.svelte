@@ -1,9 +1,11 @@
 <script lang="ts">
+	import type { Snippet } from 'svelte';
+
 	interface Props {
 		variant?: 'primary' | 'secondary';
 		disabled?: boolean;
 		onclick?: () => void;
-		children: any;
+		children: Snippet;
 	}
 	let {
 		variant = 'primary',

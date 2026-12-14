@@ -28,7 +28,7 @@ import {
 } from './image.service';
 import { assignStepNumbers } from '../repositories/steps.repository';
 import type { RecipeSortingKey } from '$lib/schemas/recipe';
-import { NotFoundError } from '../error';
+import { AppError, NotFoundError } from '../error';
 
 // GET /recipe?searchParams
 export async function getRecipes(params?: RecipePagingRequest) {
@@ -111,14 +111,16 @@ export async function getRecipe(recipeId: string) {
 
 	return {
 		...recipe,
-		ingredients: recipe.ingredients
-			.filter((ri) => ri.ingredient !== null)
-			.map((ri) => ({
-				sectionName: ri.sectionName,
-				name: ri.ingredient!.name,
-				amount: ri.amount,
-				unit: ri.unit
-			})),
+		ingredients: groupBySection(
+			recipe.ingredients
+				.filter((ri) => ri.ingredient !== null)
+				.map((ri) => ({
+					sectionName: ri.sectionName,
+					name: ri.ingredient!.name,
+					amount: ri.amount,
+					unit: ri.unit
+				}))
+		),
 		steps: groupBySection(
 			recipe.steps.map((s) => ({
 				sectionName: s.sectionName,
@@ -152,7 +154,17 @@ export async function insertRecipeWithIngredients(
 					? await saveImageBatch(s.stepImages, recipeId)
 					: [];
 				savedFileUrls.push(...stepImageUrls);
-
+				console.log({
+					row: {
+						id: stepId,
+						recipeId,
+						sectionName: s.sectionName,
+						stepNr: s.stepNr,
+						sortOrder: idx,
+						description: s.description
+					},
+					imageUrls: stepImageUrls
+				});
 				return {
 					row: {
 						id: stepId,
@@ -166,6 +178,7 @@ export async function insertRecipeWithIngredients(
 				};
 			})
 		);
+		console.log(preparedSteps);
 		const stepRows = preparedSteps.map((p) => p.row);
 		const stepImageRows = preparedSteps.flatMap((p) =>
 			p.imageUrls.map((url) => ({
@@ -208,7 +221,16 @@ export async function insertRecipeWithIngredients(
 		if (savedFileUrls.length > 0) {
 			await deleteImageBatch(savedFileUrls);
 		}
-		throw new NotFoundError('Recipe');
+
+		if (error instanceof AppError) {
+			throw error;
+		}
+
+		throw new AppError(
+			'Something went wrong while saving the recipe',
+			500,
+			'INTERNAL_ERROR'
+		);
 	}
 }
 
@@ -291,7 +313,7 @@ export async function updateRecipe(
 		await db.transaction(async (rawTx) => {
 			const tx = rawTx as unknown as typeof db;
 
-			const { ingredients, steps: _steps, categories, ...recipeFields } = data;
+			const { ingredients, categories, ...recipeFields } = data;
 
 			await tx
 				.update(recipes)

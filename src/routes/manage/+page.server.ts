@@ -82,8 +82,8 @@ function parseRecipeFormData(formData: FormData, userid: string) {
 			prepTime: Number(formData.get('prepTime')),
 			servings: Number(formData.get('servings')),
 			notes: formData.get('notes') || undefined,
-			ingredients: keptIngredients.map(({ originalIndex, ...rest }) => rest),
-			steps: keptSteps.map(({ originalIndex, ...rest }) => rest),
+			ingredients: keptIngredients.map(({ ...rest }) => rest),
+			steps: keptSteps.map(({ ...rest }) => rest),
 			userId: userid
 		},
 		ingredientIndexMap: keptIngredients.map((r) => r.originalIndex),
@@ -121,20 +121,18 @@ function remapIndices(
 }
 
 export const load: PageServerLoad = async ({ url }) => {
-	const searchParams = url.searchParams;
+	const editId = url.searchParams.get('editId');
 
-	const editId = searchParams.get('editId');
+	const [categories, recipeToEdit] = await Promise.all([
+		getCategories(),
+		editId ? getRecipe(editId) : Promise.resolve(undefined)
+	]);
 
-	const data: Record<string, any> = {};
-
-	if (editId) {
-		data.recipeToEdit = await getRecipe(editId);
-		console.log('rce serve', data.recipeToEdit);
-		data.editId = editId;
-	}
-	data.categories = await getCategories();
-
-	return data;
+	return {
+		categories,
+		editId,
+		recipeToEdit
+	};
 };
 
 export const actions: Actions = {

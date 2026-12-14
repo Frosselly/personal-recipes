@@ -1,6 +1,5 @@
 import type { DbClient } from '$lib/server/db';
 import { categories } from '$lib/server/db/schema';
-import { eq } from 'drizzle-orm';
 
 export async function findOrCreateCategories(db: DbClient, names: string[]) {
 	const existing = await db.query.categories.findMany({
