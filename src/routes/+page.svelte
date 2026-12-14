@@ -102,25 +102,4 @@
 			#fbeded 100%
 		);
 	}
-	.blob {
-		position: absolute;
-		border-radius: 9999px;
-		filter: blur(60px);
-		opacity: 0.5;
-		pointer-events: none;
-	}
-	.blob-a {
-		top: -4rem;
-		right: -4rem;
-		height: 16rem;
-		width: 16rem;
-		background: #c9baef;
-	}
-	.blob-b {
-		bottom: -3rem;
-		left: -2rem;
-		height: 14rem;
-		width: 14rem;
-		background: #dcf3e6;
-	}
 </style>

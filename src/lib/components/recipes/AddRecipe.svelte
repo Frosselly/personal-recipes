@@ -57,14 +57,6 @@
 	);
 	let categoryInput = $state('');
 
-	$effect(() => {
-		if (recipeToEdit?.id !== loadedRecipeId) {
-			recipe = toFormRecipe(recipeToEdit);
-			loadedRecipeId = recipeToEdit?.id;
-			newImagePreview = null;
-			selectedCategories = new SvelteSet(recipeToEdit?.categories);
-		}
-	});
 	let newImagePreview: string | null = $state(null);
 	let removeCoverImage = $state(false);
 	let isDraggingCover = $state(false);

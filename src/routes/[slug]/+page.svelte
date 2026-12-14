@@ -320,7 +320,6 @@
 		aria-modal="true"
 		aria-label="Step photo preview"
 		tabindex="-1"
-		onclick={() => (activeLightboxUrl = null)}
 		class="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-4 backdrop-blur-sm"
 	>
 		<button
