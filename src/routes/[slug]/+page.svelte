@@ -14,9 +14,7 @@
 
 	let recipe: Recipe = $derived(data.recipe);
 
-	// Local, editable serving count used to scale ingredient amounts.
-	// Resets whenever a different recipe is loaded.
-	let servings = $state(recipe.servings);
+	let servings = $derived(data.recipe.servings);
 	$effect(() => {
 		servings = recipe.servings;
 	});
@@ -329,16 +327,22 @@
 			type="button"
 			aria-label="Close preview"
 			onclick={() => (activeLightboxUrl = null)}
-			class="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-lg text-white transition-colors hover:bg-white/30"
+			class="fixed inset-0 cursor-default"
+		></button>
+
+		<button
+			type="button"
+			aria-label="Close preview"
+			onclick={() => (activeLightboxUrl = null)}
+			class="absolute top-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-lg text-white transition-colors hover:bg-white/30"
 		>
 			✕
 		</button>
 
 		<img
 			src={activeLightboxUrl}
-			alt="Enlarged step photo"
-			onclick={(e) => e.stopPropagation()}
-			class="max-h-[85vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl"
+			alt="Step preview"
+			class="relative z-10 max-h-[85vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl"
 		/>
 	</div>
 {/if}

@@ -15,6 +15,7 @@
 	} from '$lib/schemas/models';
 	import type { PageProps } from '../../../routes/manage/$types';
 	import { toast } from 'svelte-sonner';
+	import { untrack } from 'svelte';
 
 	type PropsType = Partial<PageProps> & {
 		recipeToEdit?: Recipe;
@@ -48,9 +49,12 @@
 		};
 	}
 
-	let loadedRecipeId = $state(recipeToEdit?.id);
-	let recipe = $state<RecipeFormState>(toFormRecipe(recipeToEdit));
-	let selectedCategories = $state(new SvelteSet(recipeToEdit?.categories));
+	let recipe = $state<RecipeFormState>(
+		untrack(() => toFormRecipe(recipeToEdit))
+	);
+	let selectedCategories = $state(
+		untrack(() => new SvelteSet(recipeToEdit?.categories))
+	);
 	let categoryInput = $state('');
 
 	$effect(() => {
