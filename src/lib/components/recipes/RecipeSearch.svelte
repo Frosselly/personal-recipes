@@ -76,27 +76,39 @@
 		<div
 			class="flex flex-wrap items-center gap-2 rounded-2xl bg-white p-3 ring-1 ring-ink/5"
 		>
-			<span class="mr-1 text-xs font-medium text-ink-soft"
-				>Select categories</span
-			>
-			{#each categories as c (c.name)}
-				<button
-					type="button"
-					onclick={() =>
-						selectedCategories.includes(c.name)
-							? (selectedCategories = selectedCategories.filter(
-									(el) => el != c.name
-								))
-							: selectedCategories.push(c.name)}
-					class={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-						selectedCategories.includes(c.name)
-							? 'bg-ink text-cream'
-							: 'bg-blush-100 text-ink-soft hover:bg-blush-300'
-					}`}
+			{#if categories.length > 0}
+				<div
+					class="flex flex-wrap items-center gap-2"
+					role="group"
+					aria-labelledby="categories-label"
 				>
-					{c.name}
-				</button>
-			{/each}
+					<span
+						id="categories-label"
+						class="mr-1 text-xs font-medium text-ink-soft"
+						>Select categories</span
+					>
+					{#each categories as c (c.name)}
+						{@const active = selectedCategories.includes(c.name)}
+						<button
+							type="button"
+							aria-pressed={active}
+							onclick={() =>
+								selectedCategories.includes(c.name)
+									? (selectedCategories = selectedCategories.filter(
+											(el) => el != c.name
+										))
+									: selectedCategories.push(c.name)}
+							class={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+								selectedCategories.includes(c.name)
+									? 'bg-ink text-cream'
+									: 'bg-blush-100 text-ink-soft hover:bg-blush-300'
+							}`}
+						>
+							{c.name}
+						</button>
+					{/each}
+				</div>
+			{/if}
 
 			<span class="mr-1 ml-3 text-xs font-medium text-ink-soft">Sort</span>
 			<select
