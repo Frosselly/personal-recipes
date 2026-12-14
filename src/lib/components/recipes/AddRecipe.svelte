@@ -14,6 +14,7 @@
 		StepImageItem
 	} from '$lib/schemas/models';
 	import type { PageProps } from '../../../routes/manage/$types';
+	import { toast } from 'svelte-sonner';
 
 	type PropsType = Partial<PageProps> & {
 		recipeToEdit?: Recipe;
@@ -388,6 +389,7 @@
 			return async ({ result, update }) => {
 				if (result.type === 'success') {
 					const recipeId = recipeToEdit?.id ?? result.data?.recipeId;
+					toast.success(recipeToEdit ? 'Recipe updated' : 'Recipe created');
 					await goto(recipeId ? `/${recipeId}` : '/');
 					return;
 				}

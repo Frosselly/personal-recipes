@@ -6,6 +6,7 @@
 	import AuthForm from '$lib/components/auth/AuthForm.svelte';
 	import { fly } from 'svelte/transition';
 	import { resolve } from '$app/paths';
+	import { Toaster } from 'svelte-sonner';
 
 	let { data, children } = $props();
 	let showMenu = $state(false);
@@ -85,6 +86,7 @@
 	</nav>
 {/if}
 
+<Toaster richColors position="bottom-right" />
 {@render children()}
 
 <style>
