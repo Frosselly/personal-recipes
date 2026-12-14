@@ -61,7 +61,6 @@
 			selectedCategories = new SvelteSet(recipeToEdit?.categories);
 		}
 	});
-	console.log('structuredClone', recipe);
 	let newImagePreview: string | null = $state(null);
 	let removeCoverImage = $state(false);
 	let isDraggingCover = $state(false);
@@ -372,6 +371,7 @@
 		action={recipeToEdit ? '?/patch' : '?/post'}
 		enctype="multipart/form-data"
 		class="flex w-full flex-col gap-6"
+		novalidate
 		use:enhance={({ formData }) => {
 			submitting = true;
 
