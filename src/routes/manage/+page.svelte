@@ -6,9 +6,9 @@
 
 	const recipeToEdit = $derived(data.editId ? data.recipeToEdit : null);
 
-	let docContainer = $state();
-	let mobileDocContainer = $state();
-	let docFile = $state();
+	let docContainer = $state<HTMLElement>();
+	let mobileDocContainer = $state<HTMLElement>();
+	let docFile = $state<File>();
 	let showMobilePreview = $state(false);
 
 	$effect(() => {

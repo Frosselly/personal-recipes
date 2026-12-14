@@ -1,18 +1,17 @@
 <script lang="ts">
 	import './layout.css';
-	import { page } from '$app/state';
 	import favicon from '$lib/assets/favicon.svg';
 	import MenuIcon from '$lib/assets/icons/MenuIcon.svelte';
 	import AuthForm from '$lib/components/auth/AuthForm.svelte';
 	import { fly } from 'svelte/transition';
-	import { resolve } from '$app/paths';
 	import { Toaster } from 'svelte-sonner';
+	import { resolve } from '$app/paths';
 
 	let { data, children } = $props();
 	let showMenu = $state(false);
 
 	const linksSidebar = {
-		projects: [{ name: 'All recipes', href: resolve('/') }]
+		projects: [{ name: 'All recipes', href: resolve('/', {}) }]
 	};
 </script>
 
@@ -39,7 +38,7 @@
 
 {#snippet newRecipeBtn()}
 	<a
-		href={resolve('/manage')}
+		href={resolve('/manage', {})}
 		class=" flex items-center justify-center gap-2 rounded-full bg-ink px-5 py-2.5 font-sans text-sm font-semibold text-cream shadow-sm transition-transform hover:-translate-y-0.5"
 	>
 		<span class="text-nowrap">New recipe</span>

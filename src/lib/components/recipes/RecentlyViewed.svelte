@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import RecipeCard from './RecipeCard.svelte';
-	import type { Recipe } from '$lib/types';
+	import type { Recipe } from '$lib/schemas/models';
 
 	const { recipes }: { recipes: Recipe[] } = $props();
 

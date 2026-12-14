@@ -45,7 +45,7 @@ export type StepImageItem =
 export type FormStep = {
 	sectionName?: string;
 	description: string;
-	images: StepImageItem[];
+	images?: StepImageItem[];
 };
 
 export type RecipeFormState = Omit<

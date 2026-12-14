@@ -111,14 +111,14 @@ export async function getRecipe(recipeId: string) {
 
 	return {
 		...recipe,
-		ingredients: groupBySection(
-			recipe.ingredients.map((ri) => ({
+		ingredients: recipe.ingredients
+			.filter((ri) => ri.ingredient !== null)
+			.map((ri) => ({
 				sectionName: ri.sectionName,
-				name: ri.ingredient.name,
+				name: ri.ingredient!.name,
 				amount: ri.amount,
 				unit: ri.unit
-			}))
-		),
+			})),
 		steps: groupBySection(
 			recipe.steps.map((s) => ({
 				sectionName: s.sectionName,

@@ -1,5 +1,5 @@
 import { fail, redirect, type Actions, error } from '@sveltejs/kit';
-import type { PageServerLoad } from '../$types';
+import type { PageServerLoad } from './$types';
 import { me } from '$lib/server/auth';
 import { deleteRecipe, getRecipe } from '$lib/server/services/recipeQueries';
 

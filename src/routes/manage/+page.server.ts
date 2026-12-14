@@ -92,27 +92,29 @@ function parseRecipeFormData(formData: FormData, userid: string) {
 }
 
 function remapIndices(
-	errors: Record<string, string[]>,
+	errors: Readonly<Record<string, readonly string[] | undefined>>,
 	ingredientMap: number[],
 	stepMap: number[]
-) {
+): Record<string, string[]> {
 	const remapped: Record<string, string[]> = {};
 	for (const [key, messages] of Object.entries(errors)) {
+		if (!messages) continue;
+
 		const ingredientMatch = key.match(/^ingredients\.(\d+)(\..+)?$/);
-		const stepMatch = key.match(/^steps\.(\d+)(\..+)?$/); // now captures trailing field too
+		const stepMatch = key.match(/^steps\.(\d+)(\..+)?$/);
 
 		if (ingredientMatch) {
 			const filteredIdx = Number(ingredientMatch[1]);
 			const rest = ingredientMatch[2] ?? '';
 			const originalIdx = ingredientMap[filteredIdx];
-			remapped[`ingredients.${originalIdx}${rest}`] = messages;
+			remapped[`ingredients.${originalIdx}${rest}`] = [...messages];
 		} else if (stepMatch) {
 			const filteredIdx = Number(stepMatch[1]);
 			const rest = stepMatch[2] ?? '';
 			const originalIdx = stepMap[filteredIdx];
-			remapped[`steps.${originalIdx}${rest}`] = messages;
+			remapped[`steps.${originalIdx}${rest}`] = [...messages];
 		} else {
-			remapped[key] = messages;
+			remapped[key] = [...messages];
 		}
 	}
 	return remapped;

@@ -12,7 +12,8 @@ export async function findOrCreateCategories(db: DbClient, names: string[]) {
 	if (toCreate.length) {
 		const newRows = toCreate.map((name) => ({
 			id: crypto.randomUUID(),
-			name
+			name,
+			createdAt: new Date()
 		}));
 		await db.insert(categories).values(newRows);
 		newRows.forEach((r) => byName.set(r.name, r));

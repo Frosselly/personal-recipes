@@ -1,5 +1,4 @@
 <script lang="ts">
-	import type { Recipe } from '$lib/components/recipes/models';
 	import type { PageProps } from '../$types';
 	import {
 		categoryStyles,
@@ -12,7 +11,7 @@
 
 	let activeLightboxUrl: string | null = $state(null);
 
-	let recipe: Recipe = $derived(data.recipe);
+	let recipe = $derived(data.recipe);
 
 	let servings = $derived(data.recipe.servings);
 	$effect(() => {

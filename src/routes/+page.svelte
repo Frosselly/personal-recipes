@@ -26,7 +26,7 @@
 			const matchesCategory =
 				selectedCategories.length <= 0
 					? true
-					: r.categories.some((c) => selectedCategories.includes(c));
+					: r.categories.some((c) => selectedCategories.includes(c.name));
 			return matchesQuery && matchesCategory;
 		});
 

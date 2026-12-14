@@ -1,4 +1,20 @@
-<script>
+<script lang="ts">
+	interface Props {
+		id?: string;
+		name?: string;
+		label?: string;
+		value?: number;
+		min?: number;
+		max?: number;
+		step?: number;
+		suffix?: string;
+		width?: string;
+		fullWidth?: boolean;
+		variant?: 'default' | 'pill';
+		size?: 'sm' | 'md';
+		onchange?: (value: number) => void;
+	}
+
 	let {
 		id,
 		name = id,
@@ -13,14 +29,14 @@
 		variant = 'default', // 'default' | 'pill'
 		size = 'md', // 'sm' | 'md'
 		onchange = () => {}
-	} = $props();
+	}: Props = $props();
 
-	function set(next) {
+	function set(next: number) {
 		const clamped = Math.min(max, Math.max(min, next));
 		onchange(clamped);
 	}
 
-	function handleInput(e) {
+	function handleInput(e: Event & { currentTarget: HTMLInputElement }) {
 		const raw = Number(e.currentTarget.value);
 		set(Number.isFinite(raw) ? raw : min);
 	}

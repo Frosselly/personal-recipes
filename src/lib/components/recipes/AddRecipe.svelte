@@ -7,8 +7,6 @@
 	import Editor from '$lib/components/recipes/Editor.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type {
-		CreateRecipeModel,
-		FormStep,
 		Recipe,
 		RecipeFormState,
 		StepImageItem
@@ -41,7 +39,7 @@
 			description: '',
 			categories: [''],
 			ingredients: [{ name: '', amount: 1, unit: '' }],
-			steps: [{ description: '', images: [] }],
+			steps: [{ sectionName: '', description: '', images: [] }],
 			prepTime: 0,
 			cookTime: 0,
 			servings: 4,
@@ -204,31 +202,31 @@
 					sectionName: 'Prep',
 					description:
 						'Season the chicken thighs with salt and pepper on both sides.',
-					stepImages: []
+					images: []
 				},
 				{
 					sectionName: 'Cook',
 					description:
 						'Sear in a hot skillet, 5 minutes per side, then set aside.',
-					stepImages: []
+					images: []
 				},
 				{
 					sectionName: 'Cook',
 					description:
 						'Add garlic to the pan and cook until fragrant, about 30 seconds.',
-					stepImages: []
+					images: []
 				},
 				{
 					sectionName: 'Cook',
 					description:
 						'Deglaze with lemon juice and stock, return chicken, and simmer 8 minutes.',
-					stepImages: []
+					images: []
 				}
 			],
 			prepTime: 10,
 			cookTime: 20,
 			servings: 4
-		} satisfies Omit<CreateRecipeModel, 'userId'>);
+		} satisfies RecipeFormState);
 	}
 
 	function fieldError(path: string) {
@@ -259,7 +257,7 @@
 		return {
 			title: source.title ?? '',
 			description: source.description ?? '',
-			categories: source.categories ?? [],
+			categories: source.categories.map((c) => c.name),
 			notes: source.notes ?? '',
 			prepTime: source.prepTime ?? 0,
 			cookTime: source.cookTime ?? 0,
@@ -459,7 +457,7 @@
 						onkeydown={(e) => {
 							if (e.key === 'Enter') {
 								e.preventDefault();
-								selectedCategories.add(categoryInput);
+								selectedCategories.add({ name: categoryInput });
 							}
 						}}
 					/>
@@ -588,7 +586,7 @@
 			class="flex flex-col gap-4 rounded-3xl bg-white/70 p-6 shadow-sm ring-1 ring-ink/5"
 		>
 			<h2 class="font-display text-lg font-semibold text-ink">Ingredients</h2>
-			{#if form?.ingredients}
+			{#if form?.errors?.ingredients}
 				<p class="text-xs font-medium text-blush-500">
 					Check your ingredient rows below.
 				</p>
