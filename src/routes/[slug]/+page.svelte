@@ -7,6 +7,7 @@
 	import NumberStepper from '$lib/components/recipes/NumberStepper.svelte';
 	import { enhance } from '$app/forms';
 	import { resolve } from '$app/paths';
+	import { formatAmount, scaleAmount, stepNumber } from '$lib/utils/scaling';
 
 	let { data }: PageProps = $props();
 
@@ -14,24 +15,7 @@
 
 	let recipe = $derived(data.recipe);
 
-	let servings = $derived(data.recipe.servings);
-	$effect(() => {
-		servings = recipe.servings;
-	});
-
-	const scale = $derived(recipe.servings > 0 ? servings / recipe.servings : 1);
-
-	function scaledAmount(amount: number) {
-		return Number((amount * scale).toFixed(2)).toString();
-	}
-
-	function stepNumber(groupIdx: number, itemIdx: number) {
-		let count = 0;
-		for (let g = 0; g < groupIdx; g++) {
-			count += recipe.steps[g].items.length;
-		}
-		return count + itemIdx + 1;
-	}
+	let servings = $derived(recipe.servings);
 </script>
 
 <svelte:window
@@ -243,7 +227,9 @@
 						{#each group.items as ing, idx (idx + '-ing')}
 							<li class="flex items-center gap-3 py-2.5 text-sm text-ink">
 								<span class="w-24 shrink-0 font-semibold text-ink-soft">
-									{scaledAmount(ing.amount)}{ing.unit ? ` ${ing.unit}` : ''}
+									{formatAmount(
+										scaleAmount(ing.amount, recipe.servings, servings)
+									)}{ing.unit ? ` ${ing.unit}` : ''}
 								</span>
 								<span>{ing.name}</span>
 							</li>
@@ -267,7 +253,7 @@
 				{/if}
 				<ol class="flex flex-col gap-3">
 					{#each group.items as step, idx (idx + '-step')}
-						{@const currentStepNum = stepNumber(groupIdx, idx)}
+						{@const currentStepNum = stepNumber(recipe.steps, groupIdx, idx)}
 						<li
 							class="flex gap-4 rounded-2xl bg-white/70 p-4 shadow-sm ring-1 ring-ink/5"
 						>
