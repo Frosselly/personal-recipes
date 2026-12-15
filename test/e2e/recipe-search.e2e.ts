@@ -1,5 +1,5 @@
 import test, { expect } from '@playwright/test';
-import { seedRecipes } from './helpers/db';
+import { seedRecipe } from './helpers/db';
 
 const mainRecipePage = '/';
 
@@ -20,7 +20,7 @@ test.describe('Does header with links exist', () => {
 
 test.describe('Does search exist', () => {
 	test.beforeAll(async () => {
-		seedRecipes();
+		seedRecipe();
 	});
 	test('should have search input', async ({ page }) => {
 		await page.goto(mainRecipePage);

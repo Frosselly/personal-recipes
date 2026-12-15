@@ -1,20 +1,36 @@
 // import { test, expect } from '@playwright/test';
+// import { seedRecipe } from './helpers/db';
 
 // test.describe('guest demo mode (F-15)', () => {
-// 	test.use({ storageState: { cookies: [], origins: [] } }); // not logged in
+// 	test.use({ storageState: { cookies: [], origins: [] } });
 
-// 	test('guest changes are not persisted', async ({ page }) => {
-// 		const title = `Demo ${Date.now()}`;
+// 	test('guest cannot access /manage to create a recipe', async ({ page }) => {
 // 		await page.goto('/manage');
-// 		await page.getByLabel('Name', { exact: true }).fill(title);
-// 		await page.getByLabel('Description').fill('Fluffy weekend pancakes');
-// 		await page.getByLabel('Ingredient name').first().fill('Flour');
-// 		await page.getByLabel('Amount').first().fill('200');
-// 		await page.getByLabel('Unit').first().fill('g');
-// 		await page.getByLabel('Step ').first().fill('Mix everything');
-// 		await page.getByRole('button', { name: 'Add recipe' }).click();
 
-// 		await page.goto('/');
-// 		await expect(page.getByRole('heading', { name: title })).toHaveCount(0);
+// 		await expect(page).not.toHaveURL(/\/manage/);
+// 	});
+
+// 	test('guest does not see edit or delete controls on a recipe page', async ({
+// 		page
+// 	}) => {
+// 		const recipe = await seedRecipe({ title: `Public Pancakes ${Date.now()}` });
+
+// 		await page.goto(`/${recipe.id}`);
+// 		await expect(
+// 			page.getByRole('heading', { name: recipe.title })
+// 		).toBeVisible();
+// 		await expect(page.getByRole('link', { name: 'Edit' })).toHaveCount(0);
+// 		await expect(page.getByRole('button', { name: 'Delete' })).toHaveCount(0);
+// 	});
+
+// 	test('guest POST to create/delete action is rejected by the server', async ({
+// 		request
+// 	}) => {
+// 		const recipe = await seedRecipe({
+// 			title: `Protected Pancakes ${Date.now()}`
+// 		});
+
+// 		const response = await request.post(`/${recipe.id}?/delete`);
+// 		expect([401, 403, 302, 303]).toContain(response.status());
 // 	});
 // });

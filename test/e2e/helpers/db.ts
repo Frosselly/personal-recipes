@@ -30,19 +30,50 @@ export async function seedOwner() {
 	return user;
 }
 
-export async function seedRecipes() {
+export async function seedRecipe(overrides?: { title?: string }) {
 	const owner = await seedOwner();
+
 	await db
 		.insert(schema.categories)
-		.values([{ name: 'Dessert' }, { name: 'Soup' }]);
-	await db.insert(schema.recipes).values({
-		title: 'Seeded Pancakes',
-		prepTime: 10,
-		cookTime: 15,
-		servings: 4,
-		userid: owner.id
+		.values([{ name: 'Dessert' }, { name: 'Soup' }])
+		.onConflictDoNothing();
+
+	const [recipe] = await db
+		.insert(schema.recipes)
+		.values({
+			title: overrides?.title ?? `Seeded Pancakes ${Date.now()}`,
+			description: 'Seeded description',
+			prepTime: 10,
+			cookTime: 15,
+			servings: 4,
+			userid: owner.id
+		})
+		.returning();
+
+	const [ingredient] = await db
+		.insert(schema.ingredients)
+		.values({ name: 'Flour' })
+		.onConflictDoUpdate({
+			target: schema.ingredients.name,
+			set: { name: 'Flour' }
+		})
+		.returning();
+
+	await db.insert(schema.recipeIngredients).values({
+		recipeId: recipe.id,
+		ingredientId: ingredient.id,
+		amount: 200,
+		unit: 'g',
+		sortOrder: 0
 	});
-	// add steps/ingredients as your tests need them
+
+	await db.insert(schema.steps).values({
+		recipeId: recipe.id,
+		stepNr: 1,
+		description: 'Mix ingredients'
+	});
+
+	return recipe;
 }
 
 export async function countRows(table: 'recipes' | 'steps' | 'stepImages') {
