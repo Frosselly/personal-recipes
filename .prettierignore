@@ -8,3 +8,8 @@ bun.lockb
 # Miscellaneous
 /static/
 /drizzle/
+
+.auth/
+playwright-report/
+test-results/
+test.db*

@@ -29,3 +29,8 @@ storybook-static
 # SQLite
 *.db
 drizzle/meta/
+
+.auth/
+playwright-report/
+test-results/
+test.db*
