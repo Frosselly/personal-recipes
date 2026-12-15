@@ -4,11 +4,11 @@
 	import RecentlyViewed from '$lib/components/recipes/RecentlyViewed.svelte';
 	import RecipeSearch from '$lib/components/recipes/RecipeSearch.svelte';
 	import type { SortOption } from '$lib/types.js';
-	import type { Recipe } from '$lib/schemas/models.js';
+	import type { RecipeSummary } from '$lib/schemas/models.js';
 
 	const { data } = $props();
 
-	const recipes: Recipe[] = $derived(data.recipes ?? []);
+	const recipes: RecipeSummary[] = $derived(data.recipes ?? []);
 	const categories = $derived(data.categories);
 
 	let query = $state('');

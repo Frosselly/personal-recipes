@@ -2,6 +2,7 @@ import { db } from '$lib/server/db';
 import { eq } from 'drizzle-orm';
 import type {
 	CreateRecipeModel,
+	Recipe,
 	RecipePagingRequest,
 	UpdateRecipeModel
 } from '$lib/schemas/models';
@@ -77,7 +78,7 @@ export async function getRecipes(params?: RecipePagingRequest) {
 }
 
 // GET /recipe/[id]
-export async function getRecipe(recipeId: string) {
+export async function getRecipe(recipeId: string): Promise<Recipe | undefined> {
 	const recipe = await db.query.recipes.findFirst({
 		where: { id: recipeId },
 		with: {
@@ -95,7 +96,7 @@ export async function getRecipe(recipeId: string) {
 			categories: true
 		}
 	});
-	if (!recipe) return null;
+	if (!recipe) return undefined;
 
 	const groupBySection = <T extends { sectionName: string | null }>(
 		items: T[]
@@ -124,11 +125,11 @@ export async function getRecipe(recipeId: string) {
 		steps: groupBySection(
 			recipe.steps.map((s) => ({
 				sectionName: s.sectionName,
-				description: s.description,
+				description: s.description ?? '',
 				images: s.step_images.map((img) => img.imageUrl)
 			}))
 		),
-		categories: recipe.categories.map((c) => c.name)
+		categories: recipe.categories.map((c) => ({ name: c.name }))
 	};
 }
 

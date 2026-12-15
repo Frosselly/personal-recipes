@@ -281,7 +281,7 @@
 							description: s.description ?? '',
 							images: (s.images ?? []).map((img) => ({
 								type: 'existing' as const,
-								url: typeof img === 'string' ? img : img.imageUrl
+								url: img
 							}))
 						}))
 					: [{ description: '', images: [] }]

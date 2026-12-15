@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { PageProps } from '../$types';
+	import type { PageProps } from './$types';
 	import {
 		categoryStyles,
 		formatMinutes
@@ -124,7 +124,7 @@
 						{#each recipe.categories as category (category)}
 							<span
 								class={`shrink-0 -rotate-2 rounded-full px-3 py-1 font-script text-base font-semibold shadow-sm ` +
-									categoryStyles[category]}
+									categoryStyles[category.name]}
 							>
 								{String(category).replace(/^\w/, (c) => c.toUpperCase())}
 							</span>
@@ -134,7 +134,7 @@
 			</div>
 
 			<div class="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
-				<span>By {recipe.author.username ?? 'Unknown'}</span>
+				<span>By {recipe.author?.username ?? 'Unknown'}</span>
 				<span class="opacity-40">·</span>
 				<span>{recipe.createdAt?.toLocaleDateString() ?? 'Undated'}</span>
 			</div>

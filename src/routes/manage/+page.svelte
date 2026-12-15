@@ -4,7 +4,7 @@
 
 	const { form, data } = $props();
 
-	const recipeToEdit = $derived(data.editId ? data.recipeToEdit : null);
+	const recipeToEdit = $derived(data.editId ? data.recipeToEdit : undefined);
 
 	let docContainer = $state<HTMLElement>();
 	let mobileDocContainer = $state<HTMLElement>();

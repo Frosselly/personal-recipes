@@ -1,19 +1,16 @@
 <script lang="ts">
+	import type { Category } from '$lib/schemas/models';
 	import type { SortOption } from '$lib/types';
 
 	let {
 		query = $bindable(''),
 		selectedCategories = $bindable([]),
-		categories,
+		categories = [],
 		sort = $bindable('newest')
 	}: {
 		query?: string;
 		selectedCategories?: string[];
-		categories: {
-			id?: string;
-			createdAt?: Date | null;
-			name: string;
-		}[];
+		categories?: Category[];
 		sort?: SortOption;
 	} = $props();
 

@@ -14,6 +14,12 @@ export interface Ingredient {
 	unit: string;
 }
 
+export interface Category {
+	name: string;
+	id: string;
+	createdAt: Date | null;
+}
+
 export type RecipePagingRequest = v.InferOutput<typeof RecipePagingSchema>;
 
 export type CreateRecipeModel = v.InferOutput<typeof CreateRecipeSchema>;
@@ -42,15 +48,21 @@ export type RecipeIngredientItem = {
 export type RecipeStepItem = {
 	sectionName?: string | null;
 	description: string;
-	images: (string | { imageUrl: string })[];
+	images: string[];
 };
 
-export type Recipe = typeof recipeDBSchema.$inferSelect & {
+export type RecipeBase = typeof recipeDBSchema.$inferSelect & {
+	categories: { name: string }[];
+	author: { username: string } | null;
+};
+
+export type RecipeSummary = RecipeBase;
+
+export type Recipe = RecipeSummary & {
 	ingredients: SectionGroup<RecipeIngredientItem>[];
 	steps: SectionGroup<RecipeStepItem>[];
-	categories: { name: string }[];
-	author: { username: string };
 };
+
 export type StepImageItem =
 	| { type: 'existing'; url: string }
 	| { type: 'new'; file: File; previewUrl: string };

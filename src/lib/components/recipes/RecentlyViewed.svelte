@@ -1,11 +1,11 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import RecipeCard from './RecipeCard.svelte';
-	import type { Recipe } from '$lib/schemas/models';
+	import type { Recipe, RecipeSummary } from '$lib/schemas/models';
 
-	const { recipes }: { recipes: Recipe[] } = $props();
+	const { recipes }: { recipes: RecipeSummary[] } = $props();
 
-	let recentRecipes: Recipe[] = $state([]);
+	let recentRecipes: RecipeSummary[] = $state([]);
 
 	onMount(() => {
 		try {

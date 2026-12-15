@@ -4,9 +4,9 @@
 		formatMinutes,
 		initials
 	} from '$lib/components/recipes/utils/recipe-style';
-	import type { Recipe } from '$lib/schemas/models';
+	import type { RecipeSummary } from '$lib/schemas/models';
 
-	const { recipe }: { recipe: Recipe } = $props();
+	const { recipe }: { recipe: RecipeSummary } = $props();
 
 	const totalTime = $derived((recipe.prepTime ?? 0) + (recipe.cookTime ?? 0));
 </script>
@@ -57,10 +57,10 @@
 			<span
 				class="flex h-7 w-7 items-center justify-center rounded-full bg-mint-200 text-[11px] font-semibold text-ink"
 			>
-				{initials(recipe.author.username)}
+				{initials(recipe.author?.username)}
 			</span>
 			<span class="text-xs text-ink-soft"
-				>{recipe.author.username ?? 'Unknown'}</span
+				>{recipe.author?.username ?? 'Unknown'}</span
 			>
 		</div>
 		{#if formatMinutes(totalTime)}
