@@ -26,6 +26,7 @@ export default defineConfig(
 	},
 	{
 		files: ['**/*.svelte', '**/*.svelte.ts', '**/*.svelte.js'],
+		ignores: ['.auth/**', 'playwright-report/**', 'test-results/**'],
 		languageOptions: {
 			parserOptions: {
 				projectService: true,
