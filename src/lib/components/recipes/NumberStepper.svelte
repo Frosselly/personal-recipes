@@ -1,4 +1,20 @@
-<script>
+<script lang="ts">
+	interface Props {
+		id?: string;
+		name?: string;
+		label?: string;
+		value?: number;
+		min?: number;
+		max?: number;
+		step?: number;
+		suffix?: string;
+		width?: string;
+		fullWidth?: boolean;
+		variant?: 'default' | 'pill';
+		size?: 'sm' | 'md';
+		onchange?: (value: number) => void;
+	}
+
 	let {
 		id,
 		name = id,
@@ -12,16 +28,15 @@
 		fullWidth = false,
 		variant = 'default', // 'default' | 'pill'
 		size = 'md', // 'sm' | 'md'
-		onchange = () => {
-		}
-	} = $props();
+		onchange = () => {}
+	}: Props = $props();
 
-	function set(next) {
+	function set(next: number) {
 		const clamped = Math.min(max, Math.max(min, next));
 		onchange(clamped);
 	}
 
-	function handleInput(e) {
+	function handleInput(e: Event & { currentTarget: HTMLInputElement }) {
 		const raw = Number(e.currentTarget.value);
 		set(Number.isFinite(raw) ? raw : min);
 	}
@@ -90,7 +105,7 @@
 	/>
 	{#if suffix}
 		<span class="w-6 shrink-0 pr-1 text-center text-xs text-ink-soft"
-		>{suffix}</span
+			>{suffix}</span
 		>
 	{/if}
 
@@ -113,14 +128,14 @@
 </div>
 
 <style>
-    .no-spinner::-webkit-inner-spin-button,
-    .no-spinner::-webkit-outer-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-    }
+	.no-spinner::-webkit-inner-spin-button,
+	.no-spinner::-webkit-outer-spin-button {
+		-webkit-appearance: none;
+		margin: 0;
+	}
 
-    .no-spinner {
-        -moz-appearance: textfield;
-        appearance: textfield;
-    }
+	.no-spinner {
+		-moz-appearance: textfield;
+		appearance: textfield;
+	}
 </style>

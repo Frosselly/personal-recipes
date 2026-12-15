@@ -14,7 +14,7 @@
 // }
 import type { HandleServerError } from '@sveltejs/kit';
 
-class NotFound extends Error {}
+// class NotFound extends Error {}
 
 export const handleError: HandleServerError = ({ error }) => {
 	const errorId = crypto.randomUUID();

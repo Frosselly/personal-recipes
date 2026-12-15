@@ -2,6 +2,7 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import 'quill/dist/quill.snow.css';
+	import type Quill from 'quill';
 
 	interface Props {
 		value: string;
@@ -12,7 +13,7 @@
 
 	let { value = $bindable(''), id, name, isInvalid }: Props = $props();
 	let editorEl: HTMLDivElement;
-	let quill: any;
+	let quill: Quill | undefined;
 
 	function handleTextChange() {
 		if (quill) {

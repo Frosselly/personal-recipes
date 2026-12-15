@@ -2,6 +2,7 @@ import { db } from '$lib/server/db';
 import { eq } from 'drizzle-orm';
 import type {
 	CreateRecipeModel,
+	Recipe,
 	RecipePagingRequest,
 	UpdateRecipeModel
 } from '$lib/schemas/models';
@@ -28,7 +29,7 @@ import {
 } from './image.service';
 import { assignStepNumbers } from '../repositories/steps.repository';
 import type { RecipeSortingKey } from '$lib/schemas/recipe';
-import { NotFoundError } from '../error';
+import { AppError, NotFoundError } from '../error';
 
 // GET /recipe?searchParams
 export async function getRecipes(params?: RecipePagingRequest) {
@@ -77,7 +78,7 @@ export async function getRecipes(params?: RecipePagingRequest) {
 }
 
 // GET /recipe/[id]
-export async function getRecipe(recipeId: string) {
+export async function getRecipe(recipeId: string): Promise<Recipe | undefined> {
 	const recipe = await db.query.recipes.findFirst({
 		where: { id: recipeId },
 		with: {
@@ -95,7 +96,7 @@ export async function getRecipe(recipeId: string) {
 			categories: true
 		}
 	});
-	if (!recipe) return null;
+	if (!recipe) return undefined;
 
 	const groupBySection = <T extends { sectionName: string | null }>(
 		items: T[]
@@ -112,21 +113,23 @@ export async function getRecipe(recipeId: string) {
 	return {
 		...recipe,
 		ingredients: groupBySection(
-			recipe.ingredients.map((ri) => ({
-				sectionName: ri.sectionName,
-				name: ri.ingredient.name,
-				amount: ri.amount,
-				unit: ri.unit
-			}))
+			recipe.ingredients
+				.filter((ri) => ri.ingredient !== null)
+				.map((ri) => ({
+					sectionName: ri.sectionName,
+					name: ri.ingredient!.name,
+					amount: ri.amount,
+					unit: ri.unit
+				}))
 		),
 		steps: groupBySection(
 			recipe.steps.map((s) => ({
 				sectionName: s.sectionName,
-				description: s.description,
+				description: s.description ?? '',
 				images: s.step_images.map((img) => img.imageUrl)
 			}))
 		),
-		categories: recipe.categories.map((c) => c.name)
+		categories: recipe.categories.map((c) => ({ name: c.name }))
 	};
 }
 
@@ -152,7 +155,17 @@ export async function insertRecipeWithIngredients(
 					? await saveImageBatch(s.stepImages, recipeId)
 					: [];
 				savedFileUrls.push(...stepImageUrls);
-
+				console.log({
+					row: {
+						id: stepId,
+						recipeId,
+						sectionName: s.sectionName,
+						stepNr: s.stepNr,
+						sortOrder: idx,
+						description: s.description
+					},
+					imageUrls: stepImageUrls
+				});
 				return {
 					row: {
 						id: stepId,
@@ -166,6 +179,7 @@ export async function insertRecipeWithIngredients(
 				};
 			})
 		);
+		console.log(preparedSteps);
 		const stepRows = preparedSteps.map((p) => p.row);
 		const stepImageRows = preparedSteps.flatMap((p) =>
 			p.imageUrls.map((url) => ({
@@ -208,7 +222,16 @@ export async function insertRecipeWithIngredients(
 		if (savedFileUrls.length > 0) {
 			await deleteImageBatch(savedFileUrls);
 		}
-		throw new NotFoundError('Recipe');
+
+		if (error instanceof AppError) {
+			throw error;
+		}
+
+		throw new AppError(
+			'Something went wrong while saving the recipe',
+			500,
+			'INTERNAL_ERROR'
+		);
 	}
 }
 
@@ -291,7 +314,7 @@ export async function updateRecipe(
 		await db.transaction(async (rawTx) => {
 			const tx = rawTx as unknown as typeof db;
 
-			const { ingredients, steps: _steps, categories, ...recipeFields } = data;
+			const { ingredients, categories, ...recipeFields } = data;
 
 			await tx
 				.update(recipes)

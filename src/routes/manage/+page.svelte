@@ -4,11 +4,11 @@
 
 	const { form, data } = $props();
 
-	const recipeToEdit = $derived(data.editId ? data.recipeToEdit : null);
+	const recipeToEdit = $derived(data.editId ? data.recipeToEdit : undefined);
 
-	let docContainer = $state();
-	let mobileDocContainer = $state();
-	let docFile = $state();
+	let docContainer = $state<HTMLElement>();
+	let mobileDocContainer = $state<HTMLElement>();
+	let docFile = $state<File>();
 	let showMobilePreview = $state(false);
 
 	$effect(() => {
@@ -23,12 +23,14 @@
 
 <main class="flex flex-col gap-8 lg:flex-row lg:gap-12">
 	<section class="w-full max-w-full">
-		<AddRecipe
-			bind:docFile
-			{recipeToEdit}
-			{form}
-			categories={data.categories}
-		/>
+		{#key recipeToEdit?.id}
+			<AddRecipe
+				bind:docFile
+				{recipeToEdit}
+				{form}
+				categories={data.categories}
+			/>
+		{/key}
 	</section>
 
 	<!-- Desktop side-by-side preview -->

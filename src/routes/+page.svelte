@@ -4,11 +4,11 @@
 	import RecentlyViewed from '$lib/components/recipes/RecentlyViewed.svelte';
 	import RecipeSearch from '$lib/components/recipes/RecipeSearch.svelte';
 	import type { SortOption } from '$lib/types.js';
-	import type { Recipe } from '$lib/schemas/models.js';
+	import type { RecipeSummary } from '$lib/schemas/models.js';
 
 	const { data } = $props();
 
-	const recipes: Recipe[] = $derived(data.recipes ?? []);
+	const recipes: RecipeSummary[] = $derived(data.recipes ?? []);
 	const categories = $derived(data.categories);
 
 	let query = $state('');
@@ -26,7 +26,7 @@
 			const matchesCategory =
 				selectedCategories.length <= 0
 					? true
-					: r.categories.some((c) => selectedCategories.includes(c));
+					: r.categories.some((c) => selectedCategories.includes(c.name));
 			return matchesQuery && matchesCategory;
 		});
 
@@ -101,26 +101,5 @@
 			#f2c3d4 51.92%,
 			#fbeded 100%
 		);
-	}
-	.blob {
-		position: absolute;
-		border-radius: 9999px;
-		filter: blur(60px);
-		opacity: 0.5;
-		pointer-events: none;
-	}
-	.blob-a {
-		top: -4rem;
-		right: -4rem;
-		height: 16rem;
-		width: 16rem;
-		background: #c9baef;
-	}
-	.blob-b {
-		bottom: -3rem;
-		left: -2rem;
-		height: 14rem;
-		width: 14rem;
-		background: #dcf3e6;
 	}
 </style>

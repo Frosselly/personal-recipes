@@ -7,13 +7,14 @@
 	import Editor from '$lib/components/recipes/Editor.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type {
-		CreateRecipeModel,
-		FormStep,
 		Recipe,
 		RecipeFormState,
 		StepImageItem
 	} from '$lib/schemas/models';
 	import type { PageProps } from '../../../routes/manage/$types';
+	import { toast } from 'svelte-sonner';
+	import { untrack } from 'svelte';
+	import { resolve } from '$app/paths';
 
 	type PropsType = Partial<PageProps> & {
 		recipeToEdit?: Recipe;
@@ -33,13 +34,15 @@
 	}: PropsType = $props();
 	let submitting = $state(false);
 
+	console.log(docFile);
+
 	function createDefaultRecipe(): RecipeFormState {
 		return {
 			title: '',
 			description: '',
 			categories: [''],
 			ingredients: [{ name: '', amount: 1, unit: '' }],
-			steps: [{ description: '', images: [] }],
+			steps: [{ sectionName: '', description: '', images: [] }],
 			prepTime: 0,
 			cookTime: 0,
 			servings: 4,
@@ -47,20 +50,14 @@
 		};
 	}
 
-	let loadedRecipeId = $state(recipeToEdit?.id);
-	let recipe = $state<RecipeFormState>(toFormRecipe(recipeToEdit));
-	let selectedCategories = $state(new SvelteSet(recipeToEdit?.categories));
+	let recipe = $state<RecipeFormState>(
+		untrack(() => toFormRecipe(recipeToEdit))
+	);
+	let selectedCategories = $state(
+		untrack(() => new SvelteSet(recipeToEdit?.categories))
+	);
 	let categoryInput = $state('');
 
-	$effect(() => {
-		if (recipeToEdit?.id !== loadedRecipeId) {
-			recipe = toFormRecipe(recipeToEdit);
-			loadedRecipeId = recipeToEdit?.id;
-			newImagePreview = null;
-			selectedCategories = new SvelteSet(recipeToEdit?.categories);
-		}
-	});
-	console.log('structuredClone', recipe);
 	let newImagePreview: string | null = $state(null);
 	let removeCoverImage = $state(false);
 	let isDraggingCover = $state(false);
@@ -208,31 +205,31 @@
 					sectionName: 'Prep',
 					description:
 						'Season the chicken thighs with salt and pepper on both sides.',
-					stepImages: []
+					images: []
 				},
 				{
 					sectionName: 'Cook',
 					description:
 						'Sear in a hot skillet, 5 minutes per side, then set aside.',
-					stepImages: []
+					images: []
 				},
 				{
 					sectionName: 'Cook',
 					description:
 						'Add garlic to the pan and cook until fragrant, about 30 seconds.',
-					stepImages: []
+					images: []
 				},
 				{
 					sectionName: 'Cook',
 					description:
 						'Deglaze with lemon juice and stock, return chicken, and simmer 8 minutes.',
-					stepImages: []
+					images: []
 				}
 			],
 			prepTime: 10,
 			cookTime: 20,
 			servings: 4
-		} satisfies Omit<CreateRecipeModel, 'userId'>);
+		} satisfies RecipeFormState);
 	}
 
 	function fieldError(path: string) {
@@ -243,8 +240,8 @@
 		console.log('form?.errors', form?.errors);
 	});
 
-	function flattenGroups<T extends { sectionName?: string }>(
-		groups: { sectionName?: string; items: T[] }[] | undefined
+	function flattenGroups<T extends { sectionName?: string | null }>(
+		groups: { sectionName?: string | null; items: T[] }[] | undefined
 	): T[] {
 		if (!groups) return [];
 		return groups.flatMap((group) =>
@@ -257,28 +254,34 @@
 
 	function toFormRecipe(source: Recipe | undefined): RecipeFormState {
 		if (!source) return createDefaultRecipe();
-
-		const flatSteps = flattenGroups(source.steps as any) ?? [];
+		const flatIngredients = flattenGroups(source.ingredients);
+		const flatSteps = flattenGroups(source.steps);
 
 		return {
 			title: source.title ?? '',
 			description: source.description ?? '',
-			categories: source.categories ?? [],
+			categories: source.categories.map((c) => c.name),
 			notes: source.notes ?? '',
 			prepTime: source.prepTime ?? 0,
 			cookTime: source.cookTime ?? 0,
 			servings: source.servings ?? 1,
-			ingredients: flattenGroups(source.ingredients as any) ?? [
-				{ name: '', amount: 1, unit: '' }
-			],
+			ingredients:
+				flatIngredients.length > 0
+					? flatIngredients.map((ing) => ({
+							sectionName: ing.sectionName ?? undefined,
+							name: ing.name,
+							amount: ing.amount,
+							unit: ing.unit ?? undefined
+						}))
+					: [{ name: '', amount: 1, unit: '' }],
 			steps:
 				flatSteps.length > 0
-					? flatSteps.map((s: any) => ({
-							sectionName: s.sectionName,
+					? flatSteps.map((s) => ({
+							sectionName: s.sectionName ?? undefined,
 							description: s.description ?? '',
-							images: (s.images ?? []).map((img: any) => ({
+							images: (s.images ?? []).map((img) => ({
 								type: 'existing' as const,
-								url: typeof img === 'string' ? img : img.imageUrl
+								url: img
 							}))
 						}))
 					: [{ description: '', images: [] }]
@@ -313,7 +316,7 @@
 			class="flex flex-col gap-1 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"
 			role="alert"
 		>
-			{#each form.rootErrors as err}
+			{#each form.rootErrors as err (err)}
 				<p>{err}</p>
 			{/each}
 		</div>
@@ -371,6 +374,7 @@
 		action={recipeToEdit ? '?/patch' : '?/post'}
 		enctype="multipart/form-data"
 		class="flex w-full flex-col gap-6"
+		novalidate
 		use:enhance={({ formData }) => {
 			submitting = true;
 
@@ -388,7 +392,8 @@
 			return async ({ result, update }) => {
 				if (result.type === 'success') {
 					const recipeId = recipeToEdit?.id ?? result.data?.recipeId;
-					await goto(recipeId ? `/${recipeId}` : '/');
+					toast.success(recipeToEdit ? 'Recipe updated' : 'Recipe created');
+					await goto(resolve(recipeId ? `/${recipeId}` : '/', {}));
 					return;
 				}
 				await update({ invalidateAll: false });
@@ -461,7 +466,7 @@
 						onkeydown={(e) => {
 							if (e.key === 'Enter') {
 								e.preventDefault();
-								selectedCategories.add(categoryInput);
+								selectedCategories.add({ name: categoryInput });
 							}
 						}}
 					/>
@@ -475,7 +480,7 @@
 						{#each selectedCategories as category (category)}
 							<input type="hidden" name="categories[]" value={category} />
 							<div
-								class={'flex w-full justify-between rounded-xl bg-blush-300 pl-4 '}
+								class="flex w-full justify-between rounded-xl bg-blush-300 pl-4"
 							>
 								<span class="py-2">{category}</span>
 								<button
@@ -556,13 +561,13 @@
 					legend="Prep time"
 					name="prepTime"
 					value={recipe.prepTime}
-					onchange={(v: any) => (recipe.prepTime = v)}
+					onchange={(v: number) => (recipe.prepTime = v)}
 				/>
 				<TimeStepper
 					legend="Cook time"
 					name="cookTime"
 					value={recipe.cookTime}
-					onchange={(v: any) => (recipe.cookTime = v)}
+					onchange={(v: number) => (recipe.cookTime = v)}
 				/>
 				<div class="flex flex-col items-start gap-2">
 					<span class="mb-1 text-sm font-medium text-ink">Servings</span>
@@ -574,7 +579,7 @@
 						min={1}
 						max={50}
 						suffix="ppl"
-						onchange={(v: any) => (recipe.servings = v)}
+						onchange={(v: number) => (recipe.servings = v)}
 					/>
 					{#if fieldError('servings')}
 						<span class="text-xs font-medium text-red-600"
@@ -590,27 +595,26 @@
 			class="flex flex-col gap-4 rounded-3xl bg-white/70 p-6 shadow-sm ring-1 ring-ink/5"
 		>
 			<h2 class="font-display text-lg font-semibold text-ink">Ingredients</h2>
-			{#if form?.ingredients}
+			{#if form?.errors?.ingredients}
 				<p class="text-xs font-medium text-blush-500">
 					Check your ingredient rows below.
 				</p>
 			{/if}
 
 			<div class="flex flex-col gap-3">
-				{#each recipe.ingredients as _, idx ('ingredientIdx-' + idx)}
+				{#each recipe.ingredients as ingredient, idx ('ingredientIdx-' + idx)}
 					{@const showSectionHeader =
 						idx === 0 ||
-						recipe.ingredients[idx - 1].sectionName !==
-							recipe.ingredients[idx].sectionName}
+						recipe.ingredients[idx - 1].sectionName !== ingredient.sectionName}
 					{#if showSectionHeader}
 						<div class="mt-2 flex items-center gap-2 first:mt-0">
 							<input
 								type="text"
 								placeholder="Section name (e.g. For the sauce)"
-								value={recipe.ingredients[idx].sectionName ?? ''}
+								value={ingredient.sectionName ?? ''}
 								oninput={(e) => {
 									const val = e.currentTarget.value;
-									recipe.ingredients[idx].sectionName = val || undefined;
+									ingredient.sectionName = val || undefined;
 								}}
 								name="ingredients[{idx}].sectionName"
 								class="w-full border-b border-dashed border-ink/20 bg-transparent px-1 py-1 text-xs font-semibold tracking-wide text-ink-soft uppercase placeholder:font-normal placeholder:normal-case focus:border-blush-500/50 focus:outline-none"
@@ -807,7 +811,7 @@
 
 						<!-- Step Image Previews + Add Photo Button -->
 						<div class="ml-10 flex flex-wrap items-center gap-2">
-							{#each step.images ?? [] as img, imgIdx}
+							{#each step.images ?? [] as img, imgIdx ('setpImages-' + imgIdx)}
 								<div
 									class="group relative h-16 w-16 overflow-hidden rounded-xl ring-1 ring-ink/10"
 								>
@@ -924,7 +928,7 @@
 		>
 			<div class="flex w-full max-w-3xl items-center justify-end gap-3">
 				<a
-					href={recipeToEdit ? `/${recipeToEdit.id}` : '/'}
+					href={resolve(recipeToEdit ? `/${recipeToEdit.id}` : '/', {})}
 					aria-disabled={submitting}
 					class="rounded-full px-4 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-blush-100 {submitting
 						? 'pointer-events-none opacity-50'

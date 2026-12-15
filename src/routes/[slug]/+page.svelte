@@ -1,22 +1,20 @@
 <script lang="ts">
-	import type { Recipe } from '$lib/components/recipes/models';
-	import type { PageProps } from '../$types';
+	import type { PageProps } from './$types';
 	import {
 		categoryStyles,
 		formatMinutes
 	} from '$lib/components/recipes/utils/recipe-style';
 	import NumberStepper from '$lib/components/recipes/NumberStepper.svelte';
 	import { enhance } from '$app/forms';
+	import { resolve } from '$app/paths';
 
 	let { data }: PageProps = $props();
 
 	let activeLightboxUrl: string | null = $state(null);
 
-	let recipe: Recipe = $derived(data.recipe);
+	let recipe = $derived(data.recipe);
 
-	// Local, editable serving count used to scale ingredient amounts.
-	// Resets whenever a different recipe is loaded.
-	let servings = $state(recipe.servings);
+	let servings = $derived(data.recipe.servings);
 	$effect(() => {
 		servings = recipe.servings;
 	});
@@ -47,7 +45,7 @@
 <main class="mx-auto flex w-full max-w-5xl flex-col gap-10 bg-cream px-4 py-10">
 	<div class="flex items-center justify-between">
 		<a
-			href="/"
+			href={resolve('/', {})}
 			class="flex items-center gap-2 text-sm font-medium text-ink-soft transition-colors hover:text-ink"
 		>
 			<svg
@@ -126,7 +124,7 @@
 						{#each recipe.categories as category (category)}
 							<span
 								class={`shrink-0 -rotate-2 rounded-full px-3 py-1 font-script text-base font-semibold shadow-sm ` +
-									categoryStyles[category]}
+									categoryStyles[category.name]}
 							>
 								{String(category).replace(/^\w/, (c) => c.toUpperCase())}
 							</span>
@@ -136,7 +134,7 @@
 			</div>
 
 			<div class="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
-				<span>By {recipe.author.username ?? 'Unknown'}</span>
+				<span>By {recipe.author?.username ?? 'Unknown'}</span>
 				<span class="opacity-40">·</span>
 				<span>{recipe.createdAt?.toLocaleDateString() ?? 'Undated'}</span>
 			</div>
@@ -260,7 +258,7 @@
 	<section class="flex flex-col gap-6">
 		<h2 class="font-display text-2xl font-semibold text-ink">Instructions</h2>
 
-		{#each recipe.steps as group, groupIdx (group.sectionName ?? groupIdx)}
+		{#each recipe.steps as group, groupIdx (group.sectionName ?? 'stepsGroup-' + groupIdx)}
 			<div class="flex flex-col gap-3">
 				{#if group.sectionName}
 					<h3 class="font-display text-lg font-semibold text-ink">
@@ -282,6 +280,8 @@
 							<!-- Content column: text + optional photo grid -->
 							<div class="flex min-w-0 flex-1 flex-col gap-3">
 								<div class="prose-sm text-sm leading-relaxed text-ink-soft">
+									<!-- Sanitized internally -->
+									<!-- eslint-disable-next-line svelte/no-at-html-tags -->
 									{@html step.description}
 								</div>
 
@@ -291,7 +291,7 @@
 											? 'max-w-md grid-cols-1'
 											: 'grid-cols-2 sm:grid-cols-3'}"
 									>
-										{#each step.images as imgUrl, imgIdx}
+										{#each step.images as imgUrl, imgIdx (imgIdx)}
 											<button
 												type="button"
 												onclick={() => (activeLightboxUrl = imgUrl)}
@@ -322,23 +322,28 @@
 		aria-modal="true"
 		aria-label="Step photo preview"
 		tabindex="-1"
-		onclick={() => (activeLightboxUrl = null)}
 		class="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 p-4 backdrop-blur-sm"
 	>
 		<button
 			type="button"
 			aria-label="Close preview"
 			onclick={() => (activeLightboxUrl = null)}
-			class="absolute top-4 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-lg text-white transition-colors hover:bg-white/30"
+			class="fixed inset-0 cursor-default"
+		></button>
+
+		<button
+			type="button"
+			aria-label="Close preview"
+			onclick={() => (activeLightboxUrl = null)}
+			class="absolute top-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-lg text-white transition-colors hover:bg-white/30"
 		>
 			✕
 		</button>
 
 		<img
 			src={activeLightboxUrl}
-			alt="Enlarged step photo"
-			onclick={(e) => e.stopPropagation()}
-			class="max-h-[85vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl"
+			alt="Step preview"
+			class="relative z-10 max-h-[85vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl"
 		/>
 	</div>
 {/if}

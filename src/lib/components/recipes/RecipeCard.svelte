@@ -1,13 +1,12 @@
 <script lang="ts">
 	import {
 		categoryStyles,
-		categoryLabel,
 		formatMinutes,
 		initials
 	} from '$lib/components/recipes/utils/recipe-style';
-	import type { Recipe } from '$lib/schemas/models';
+	import type { RecipeSummary } from '$lib/schemas/models';
 
-	const { recipe }: { recipe: Recipe } = $props();
+	const { recipe }: { recipe: RecipeSummary } = $props();
 
 	const totalTime = $derived((recipe.prepTime ?? 0) + (recipe.cookTime ?? 0));
 </script>
@@ -32,9 +31,9 @@
 		{/if}
 
 		{#if recipe.categories}
-			{#each recipe.categories as category}
+			{#each recipe.categories as category (category.name)}
 				<span
-					class={`absolute top-3 left-3 -rotate-2 rounded-full px-3 py-1 font-script text-base font-semibold shadow-sm  text-ink ${categoryStyles[category.name] ?? 'bg-pink-300'}`}
+					class={`absolute top-3 left-3 -rotate-2 rounded-full px-3 py-1 font-script text-base font-semibold text-ink  shadow-sm ${categoryStyles[category.name] ?? 'bg-pink-300'}`}
 				>
 					{category.name}
 				</span>
@@ -58,10 +57,10 @@
 			<span
 				class="flex h-7 w-7 items-center justify-center rounded-full bg-mint-200 text-[11px] font-semibold text-ink"
 			>
-				{initials(recipe.author.username)}
+				{initials(recipe.author?.username)}
 			</span>
 			<span class="text-xs text-ink-soft"
-				>{recipe.author.username ?? 'Unknown'}</span
+				>{recipe.author?.username ?? 'Unknown'}</span
 			>
 		</div>
 		{#if formatMinutes(totalTime)}

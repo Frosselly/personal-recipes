@@ -1,8 +1,17 @@
 import type { DbClient } from '$lib/server/db';
 import { ingredients } from '$lib/server/db/schema';
-import { eq } from 'drizzle-orm';
 
-export async function findOrCreateIngredients(db: DbClient, items: any[]) {
+export interface IngredientInput {
+	name: string;
+	amount: number;
+	unit?: string;
+	sectionName?: string;
+}
+
+export async function findOrCreateIngredients(
+	db: DbClient,
+	items: IngredientInput[]
+) {
 	const names = items.map((i) => i.name);
 	const existing: (typeof ingredients.$inferSelect)[] =
 		await db.query.ingredients.findMany({

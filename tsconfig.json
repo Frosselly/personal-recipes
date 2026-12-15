@@ -10,8 +10,15 @@
 		"skipLibCheck": true,
 		"sourceMap": true,
 		"strict": true,
-		"moduleResolution": "bundler"
-	}
+		"moduleResolution": "bundler",
+		"types": ["@types/node"]
+	},
+	"include": [
+		"src/**/*",
+		"test/**/*",
+		"playwright.config.ts",
+		".svelte-kit/ambient.d.ts"
+	]
 	// Path aliases are handled by https://svelte.dev/docs/kit/configuration#alias
 	// except $lib which is handled by https://svelte.dev/docs/kit/configuration#files
 	//

@@ -1,6 +1,5 @@
 import type { DbClient } from '$lib/server/db';
 import { categories } from '$lib/server/db/schema';
-import { eq } from 'drizzle-orm';
 
 export async function findOrCreateCategories(db: DbClient, names: string[]) {
 	const existing = await db.query.categories.findMany({
@@ -12,7 +11,8 @@ export async function findOrCreateCategories(db: DbClient, names: string[]) {
 	if (toCreate.length) {
 		const newRows = toCreate.map((name) => ({
 			id: crypto.randomUUID(),
-			name
+			name,
+			createdAt: new Date()
 		}));
 		await db.insert(categories).values(newRows);
 		newRows.forEach((r) => byName.set(r.name, r));
