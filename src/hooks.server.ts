@@ -32,7 +32,6 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return resolve(event);
 	}
 
-	// Keep the browser cookie expiration in sync with your 10-day sliding window
 	setAuthSessionCookie(event, token, session.tokenLastVerifiedAt);
 
 	event.locals.session = session;
