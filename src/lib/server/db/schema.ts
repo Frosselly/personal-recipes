@@ -7,8 +7,26 @@ export const users = table('users', {
 		.text()
 		.primaryKey()
 		.$defaultFn(() => crypto.randomUUID()),
+	googleId: t.text('google_id').unique(),
+	email: t.text().unique().notNull(),
 	username: t.text().notNull(),
-	role: t.text().$type<'guest' | 'user' | 'admin'>().default('guest')
+	role: t.text().$type<'user' | 'admin'>().default('user').notNull()
+});
+
+export const authSession = table('auth_session', {
+	id: t
+		.text()
+		.primaryKey()
+		.$defaultFn(() => crypto.randomUUID()),
+	userId: t
+		.text('user_id')
+		.references((): AnySQLiteColumn => users.id, { onDelete: 'cascade' })
+		.notNull(),
+	secretHash: t.blob('secret_hash').$type<Uint8Array>().notNull(),
+	tokenLastVerifiedAt: t
+		.integer('token_last_verified_at', { mode: 'timestamp' })
+		.notNull(),
+	createdAt: t.integer('created_at', { mode: 'timestamp' }).notNull()
 });
 
 export const recipes = table('recipes', {
@@ -106,9 +124,3 @@ export const categories = table('categories', {
 		.integer('created_at', { mode: 'timestamp' })
 		.$defaultFn(() => new Date())
 });
-
-//a user has many recipes
-// recipe has: name, date, description, author, steps, ingredients, categories
-// steps table or array
-// ingredients table or array
-// categories table or array

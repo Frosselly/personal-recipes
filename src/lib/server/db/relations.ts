@@ -2,6 +2,12 @@ import { defineRelations } from 'drizzle-orm';
 import * as schema from './schema';
 
 export const relations = defineRelations(schema, (r) => ({
+	authSession: {
+		users: r.one.users({
+			from: r.authSession.userId,
+			to: r.users.id
+		})
+	},
 	recipes: {
 		ingredients: r.many.recipeIngredients({
 			from: r.recipes.id,

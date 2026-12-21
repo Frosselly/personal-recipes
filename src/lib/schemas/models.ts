@@ -7,6 +7,7 @@ import {
 	UpdateRecipeSchema,
 	CreateStepSchema
 } from './recipe';
+import type { AuthSchema } from './auth';
 
 export interface Ingredient {
 	name: string;
@@ -80,16 +81,17 @@ export type RecipeFormState = Omit<
 	steps: FormStep[];
 };
 
-// export interface CreateRecipeModel {
-// 	title: string;
-// 	description?: string;
-// 	servings?: number;
-// 	image?: File;
-// 	cookTime: number;
-// 	prepTime: number;
-// 	notes?: string;
-// 	ingredients: Ingredient[];
-// 	steps: string[];
-// 	userId: string;
-// 	category?: 'dessert' | 'dinner';
-// }
+export type AuthSessionModel = v.InferOutput<typeof AuthSchema>;
+
+export interface AuthSessionAndAuthSessionTokenModel {
+	authSession: AuthSessionModel;
+	authSessionToken: string;
+}
+
+export type UserModel = {
+	id: string;
+	googleId: string;
+	email: string;
+	username: string;
+	role: 'user' | 'admin';
+};
