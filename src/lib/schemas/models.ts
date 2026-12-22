@@ -90,7 +90,7 @@ export interface AuthSessionAndAuthSessionTokenModel {
 
 export type UserModel = {
 	id: string;
-	googleId: string;
+	googleId: string | null;
 	email: string;
 	username: string;
 	role: 'user' | 'admin';

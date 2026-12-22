@@ -22,7 +22,10 @@ export const authSession = table('auth_session', {
 		.text('user_id')
 		.references((): AnySQLiteColumn => users.id, { onDelete: 'cascade' })
 		.notNull(),
-	secretHash: t.blob('secret_hash').$type<Uint8Array>().notNull(),
+	secretHash: t
+		.blob('secret_hash', { mode: 'buffer' })
+		.$type<Uint8Array>()
+		.notNull(),
 	tokenLastVerifiedAt: t
 		.integer('token_last_verified_at', { mode: 'timestamp' })
 		.notNull(),

@@ -1,7 +1,7 @@
 import type { AuthSessionModel } from '$lib/schemas/models';
 import { eq } from 'drizzle-orm';
 import { db } from '../db';
-import { authSession, users } from '../db/schema';
+import { authSession } from '../db/schema';
 
 export async function addAuthSessionToDatabase(
 	authSessionRow: AuthSessionModel

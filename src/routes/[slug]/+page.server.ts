@@ -1,6 +1,5 @@
 import { fail, redirect, type Actions, error } from '@sveltejs/kit';
 import type { PageServerLoad } from './$types';
-import { me } from '$lib/server/auth';
 import { deleteRecipe, getRecipe } from '$lib/server/services/recipeQueries';
 
 export const load: PageServerLoad = async ({ params }) => {
@@ -27,14 +26,13 @@ export const load: PageServerLoad = async ({ params }) => {
 
 // [slug]/+page.server.ts
 export const actions: Actions = {
-	delete: async ({ params, cookies }) => {
-		const username = cookies.get('username');
-		if (!username) return fail(401, { message: 'Unauthorized' });
-		const { id: userid } = await me(username);
+	delete: async ({ params, locals }) => {
+		const userId = locals.user?.id;
+		if (!userId) return fail(401, { message: 'Unauthorized' });
 
 		const recipe = await getRecipe(params.slug);
 		if (!recipe) return fail(404, { message: 'Recipe not found' });
-		if (recipe.userid !== userid)
+		if (recipe.userid !== userId)
 			return fail(403, { message: 'Not your recipe' });
 
 		try {

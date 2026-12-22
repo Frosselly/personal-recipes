@@ -1,9 +1,6 @@
 import type { LayoutServerLoad } from './$types';
 
-export const load: LayoutServerLoad = async ({ cookies }) => {
-	console.log('layout load');
-	const username = cookies.get('username');
-	console.log('layout user:', username);
-
+export const load: LayoutServerLoad = async ({ locals }) => {
+	const username = locals.user?.username;
 	return { username };
 };

@@ -1,6 +1,5 @@
 import { fail, type Actions } from '@sveltejs/kit';
 import * as v from 'valibot';
-import { me } from '$lib/server/auth';
 import DOMPurify from 'isomorphic-dompurify';
 import type { PageServerLoad } from './$types';
 import {
@@ -136,18 +135,18 @@ export const load: PageServerLoad = async ({ url }) => {
 };
 
 export const actions: Actions = {
-	post: async ({ cookies, request }) => {
+	post: async ({ locals, request }) => {
 		const formData = await request.formData();
-		const username = cookies.get('username');
-		if (!username) return fail(401, { message: 'Unauthorized' });
-		const { id: userid } = await me(username);
+		const userId = locals.user?.id;
+
+		if (!userId) return fail(401, { message: 'Unauthorized' });
 
 		const { rawData, ingredientIndexMap, stepIndexMap } = parseRecipeFormData(
 			formData,
-			userid
+			userId
 		);
 		const result = v.safeParse(CreateRecipeSchema, rawData);
-		console.log('out:', result.output);
+
 		if (!result.success) {
 			const flattened = v.flatten(result.issues);
 			console.log(flattened);
@@ -177,11 +176,10 @@ export const actions: Actions = {
 			return fail(500, { success: false, message: 'Failed to insert recipe' });
 		}
 	},
-	patch: async ({ cookies, request }) => {
+	patch: async ({ locals, request }) => {
 		const formData = await request.formData();
-		const username = cookies.get('username');
-		if (!username) return fail(401, { message: 'Unauthorized' });
-		const { id: userid } = await me(username);
+		const userId = locals.user?.id;
+		if (!userId) return fail(401, { message: 'Unauthorized' });
 
 		const recipeId = formData.get('recipeId');
 		if (typeof recipeId !== 'string' || !recipeId) {
@@ -190,7 +188,7 @@ export const actions: Actions = {
 
 		const { rawData, ingredientIndexMap, stepIndexMap } = parseRecipeFormData(
 			formData,
-			userid
+			userId
 		);
 		const result = v.safeParse(UpdateRecipeSchema, rawData);
 		if (!result.success) {

@@ -7,7 +7,11 @@ const databaseUrl = process.env.DATABASE_URL ?? 'file:test.db';
 
 export const db = drizzle(databaseUrl, { relations });
 
-export const OWNER = { username: 'e2e-owner', role: 'admin' as const };
+export const OWNER = {
+	email: 'e2e@gmail.com',
+	username: 'e2e-owner',
+	role: 'admin' as const
+};
 
 /** Delete recipe data but KEEP users, so the saved login stays valid. */
 export async function resetRecipes() {

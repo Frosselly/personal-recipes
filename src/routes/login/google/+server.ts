@@ -29,7 +29,7 @@ export const GET: RequestHandler = async (event) => {
 	authorizationURL.searchParams.set('client_id', GOOGLE_OAUTH_CLIENT_ID);
 	authorizationURL.searchParams.set(
 		'redirect_uri',
-		`${event.url.origin}/connect/google/callback`
+		`${event.url.origin}/login/google/callback`
 	);
 	authorizationURL.searchParams.set('code_challenge', codeChallenge);
 	authorizationURL.searchParams.set('code_challenge_method', 'S256');
@@ -37,7 +37,7 @@ export const GET: RequestHandler = async (event) => {
 	authorizationURL.searchParams.set('state', state);
 
 	const cookieOptions = {
-		path: '/connect/google',
+		path: '/login/google',
 		httpOnly: true,
 		sameSite: 'lax' as const,
 		maxAge: 600

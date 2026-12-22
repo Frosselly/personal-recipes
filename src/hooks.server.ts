@@ -1,4 +1,4 @@
-import type { Handle, HandleServerError } from '@sveltejs/kit';
+import type { Handle, HandleServerError, ServerInit } from '@sveltejs/kit';
 import {
 	AUTH_SESSION_COOKIE_NAME,
 	deleteAuthSessionCookie,
@@ -6,6 +6,11 @@ import {
 	validateAuthSessionToken
 } from '$lib/server/auth/session';
 import { getUserById } from '$lib/server/auth/user';
+import { syncAllowedUsers } from '$lib/server/db/seed';
+
+export const init: ServerInit = async () => {
+	await syncAllowedUsers();
+};
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const token = event.cookies.get(AUTH_SESSION_COOKIE_NAME) ?? null;

@@ -2,7 +2,6 @@
 	import './layout.css';
 	import favicon from '$lib/assets/favicon.svg';
 	import MenuIcon from '$lib/assets/icons/MenuIcon.svelte';
-	import AuthForm from '$lib/components/auth/AuthForm.svelte';
 	import { fly } from 'svelte/transition';
 	import { Toaster } from 'svelte-sonner';
 	import { resolve } from '$app/paths';
@@ -62,9 +61,7 @@
 		{#if data.username}
 			User: {data.username}
 		{:else if !showMenu}
-			<div>
-				<AuthForm />
-			</div>
+			<div></div>
 		{/if}
 	</div>
 </header>
@@ -78,8 +75,6 @@
 		<div>
 			{#if data.username}
 				User: {data.username}
-			{:else}
-				<AuthForm />
 			{/if}
 		</div>
 	</nav>

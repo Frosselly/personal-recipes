@@ -30,9 +30,9 @@ export const GET: RequestHandler = async (event) => {
 	const storedState = event.cookies.get('google_oauth_state') ?? null;
 
 	event.cookies.delete('google_oauth_code_verifier', {
-		path: '/connect/google'
+		path: '/login/google'
 	});
-	event.cookies.delete('google_oauth_state', { path: '/connect/google' });
+	event.cookies.delete('google_oauth_state', { path: '/login/google' });
 
 	if (
 		!code ||
@@ -44,7 +44,7 @@ export const GET: RequestHandler = async (event) => {
 		error(400, 'Invalid OAuth request');
 	}
 
-	const tokenRes = await fetch('https://googleapis.com', {
+	const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
 		method: 'POST',
 		headers: {
 			'Content-Type': 'application/x-www-form-urlencoded',
@@ -53,7 +53,7 @@ export const GET: RequestHandler = async (event) => {
 		body: new URLSearchParams({
 			grant_type: 'authorization_code',
 			code,
-			redirect_uri: `${event.url.origin}/connect/google/callback`,
+			redirect_uri: `${event.url.origin}/login/google/callback`,
 			code_verifier: storedVerifier,
 			client_id: GOOGLE_OAUTH_CLIENT_ID,
 			client_secret: GOOGLE_OAUTH_CLIENT_SECRET
